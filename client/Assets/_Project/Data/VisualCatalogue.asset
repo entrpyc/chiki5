@@ -13,11 +13,131 @@ MonoBehaviour:
   m_Name: VisualCatalogue
   m_EditorClassIdentifier: Chiki.Client::Chiki.Client.Visuals.VisualCatalogue
   sprites:
+  - kind: ui
+    id: bar-enemy-block
+    subject: bar
+    variant: enemy-block
+    sprite: {fileID: 21300000, guid: 6fa0217a9a0780f4591f057052bc2978, type: 3}
+    opaque:
+      X: 3
+      Y: 3
+      Width: 74
+      Height: 674
+  - kind: ui
+    id: bar-enemy
+    subject: bar
+    variant: enemy
+    sprite: {fileID: 21300000, guid: 8af006369e79b194d996a9ebeb2ed5d7, type: 3}
+    opaque:
+      X: 3
+      Y: 3
+      Width: 74
+      Height: 674
+  - kind: ui
+    id: bar-fill
+    subject: bar
+    variant: fill
+    sprite: {fileID: 21300000, guid: 7b7c02b37723c1e449cf777fcda98820, type: 3}
+    opaque:
+      X: 16
+      Y: 46
+      Width: 48
+      Height: 620
+  - kind: ui
+    id: bar-player-block
+    subject: bar
+    variant: player-block
+    sprite: {fileID: 21300000, guid: 932e6e6e0212c534396f8161593a527f, type: 3}
+    opaque:
+      X: 3
+      Y: 3
+      Width: 74
+      Height: 674
+  - kind: ui
+    id: bar-player
+    subject: bar
+    variant: player
+    sprite: {fileID: 21300000, guid: a709d956871f9194ea163a9fc1e9e76e, type: 3}
+    opaque:
+      X: 3
+      Y: 3
+      Width: 74
+      Height: 674
   - kind: bg
     id: arena
     subject: arena
     variant: static
     sprite: {fileID: 21300000, guid: 71a3931487240bd4b881f669181a0a18, type: 3}
+    opaque:
+      X: 0
+      Y: 0
+      Width: 2560
+      Height: 1440
+  - kind: bg
+    id: back-trees
+    subject: back-trees
+    variant: static
+    sprite: {fileID: 21300000, guid: 65af8c0cc94a4e144b3d64ea624df016, type: 3}
+    opaque:
+      X: 558
+      Y: 2
+      Width: 1753
+      Height: 469
+  - kind: bg
+    id: clouds
+    subject: clouds
+    variant: static
+    sprite: {fileID: 21300000, guid: 9c5461ef845770141b957e1610bc98f9, type: 3}
+    opaque:
+      X: 0
+      Y: 0
+      Width: 5120
+      Height: 760
+  - kind: bg
+    id: firefly
+    subject: firefly
+    variant: static
+    sprite: {fileID: 21300000, guid: 1564c8704fc076942be219799883450f, type: 3}
+    opaque:
+      X: 12
+      Y: 7
+      Width: 109
+      Height: 111
+  - kind: bg
+    id: front-trees
+    subject: front-trees
+    variant: static
+    sprite: {fileID: 21300000, guid: 7d9f1a42405611140a7b176e0f530476, type: 3}
+    opaque:
+      X: 0
+      Y: 641
+      Width: 2560
+      Height: 799
+  - kind: bg
+    id: ground
+    subject: ground
+    variant: static
+    sprite: {fileID: 21300000, guid: 4ef7fae7e23ca8747ba3ab6b0224a588, type: 3}
+    opaque:
+      X: 0
+      Y: 0
+      Width: 2560
+      Height: 842
+  - kind: bg
+    id: moon
+    subject: moon
+    variant: static
+    sprite: {fileID: 21300000, guid: a22c1fcba1db9324b9a3963a658a01c0, type: 3}
+    opaque:
+      X: 9
+      Y: 0
+      Width: 96
+      Height: 115
+  - kind: bg
+    id: stars
+    subject: stars
+    variant: static
+    sprite: {fileID: 21300000, guid: 73f13838649f5994db8ac89ae7b269fe, type: 3}
     opaque:
       X: 0
       Y: 0
@@ -50,9 +170,9 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 7ab50f7ce5edaeb48bb2552e9206ecc3, type: 3}
     opaque:
       X: 0
-      Y: 19
-      Width: 2620
-      Height: 489
+      Y: 11
+      Width: 3672
+      Height: 797
   - kind: card
     id: brace
     subject: brace
@@ -343,6 +463,26 @@ MonoBehaviour:
       Y: 8
       Width: 54
       Height: 48
+  - kind: charm
+    id: red-handkerchief
+    subject: red-handkerchief
+    variant: static
+    sprite: {fileID: 21300000, guid: c06739f0aa1ef5249a00539bd6862bd1, type: 3}
+    opaque:
+      X: 55
+      Y: 55
+      Width: 490
+      Height: 490
+  - kind: charm
+    id: thick-skin
+    subject: thick-skin
+    variant: static
+    sprite: {fileID: 21300000, guid: cfc224ca724a87a40aa287f6b5f6d8d1, type: 3}
+    opaque:
+      X: 55
+      Y: 55
+      Width: 490
+      Height: 490
   - kind: ui
     id: crp
     subject: crp
@@ -434,6 +574,16 @@ MonoBehaviour:
       Width: 160
       Height: 48
   - kind: imprint
+    id: anchor-of-memory
+    subject: anchor-of-memory
+    variant: static
+    sprite: {fileID: 21300000, guid: beeadf5fb61e7834eba75aa5e245b511, type: 3}
+    opaque:
+      X: 31
+      Y: 12
+      Width: 392
+      Height: 466
+  - kind: imprint
     id: bramble-skin
     subject: bramble-skin
     variant: static
@@ -443,6 +593,26 @@ MonoBehaviour:
       Y: 0
       Width: 56
       Height: 64
+  - kind: imprint
+    id: casting-guide
+    subject: casting-guide
+    variant: static
+    sprite: {fileID: 21300000, guid: 2c344741d67373342b2ef409541237a5, type: 3}
+    opaque:
+      X: 55
+      Y: 119
+      Width: 437
+      Height: 250
+  - kind: imprint
+    id: golden-ace
+    subject: golden-ace
+    variant: static
+    sprite: {fileID: 21300000, guid: cdf13740bf1b0e3408bb9ba8e8f72f09, type: 3}
+    opaque:
+      X: 143
+      Y: 44
+      Width: 247
+      Height: 377
   - kind: imprint
     id: keen-edge
     subject: keen-edge
@@ -473,6 +643,16 @@ MonoBehaviour:
       Y: 4
       Width: 50
       Height: 51
+  - kind: imprint
+    id: the-seashell
+    subject: the-seashell
+    variant: static
+    sprite: {fileID: 21300000, guid: 4beafab88fabd17429e63c679ee79676, type: 3}
+    opaque:
+      X: 111
+      Y: 61
+      Width: 253
+      Height: 305
   - kind: imprint
     id: thick-hide
     subject: thick-hide
@@ -604,25 +784,25 @@ MonoBehaviour:
       Width: 64
       Height: 6
   - kind: ui
+    id: rhythmline-beat
+    subject: rhythmline
+    variant: beat
+    sprite: {fileID: 21300000, guid: e7cc4e8f0ced61847bce686ce862c502, type: 3}
+    opaque:
+      X: 0
+      Y: 0
+      Width: 8
+      Height: 50
+  - kind: ui
     id: rhythmline-bg
     subject: rhythmline
     variant: bg
     sprite: {fileID: 21300000, guid: 69ca9884798135b4daca521ce0e3d83b, type: 3}
     opaque:
-      X: 8
-      Y: 58
-      Width: 3584
-      Height: 64
-  - kind: ui
-    id: rhythmline-playhead
-    subject: rhythmline
-    variant: playhead
-    sprite: {fileID: 21300000, guid: eeee1611f196084439aaf677360308c9, type: 3}
-    opaque:
       X: 0
       Y: 0
-      Width: 149
-      Height: 149
+      Width: 4360
+      Height: 260
   - kind: ui
     id: outcome-abandoned
     subject: outcome
@@ -654,15 +834,45 @@ MonoBehaviour:
       Width: 1150
       Height: 192
   - kind: ui
+    id: signature-chain-ability
+    subject: signature-chain
+    variant: ability
+    sprite: {fileID: 21300000, guid: a54e52e32616f89488a2be1948a2d218, type: 3}
+    opaque:
+      X: 0
+      Y: 0
+      Width: 204
+      Height: 204
+  - kind: ui
+    id: signature-chain-attack
+    subject: signature-chain
+    variant: attack
+    sprite: {fileID: 21300000, guid: 288eb70988fd73240826e2601ceda29b, type: 3}
+    opaque:
+      X: 0
+      Y: 0
+      Width: 204
+      Height: 204
+  - kind: ui
+    id: signature-chain-defense
+    subject: signature-chain
+    variant: defense
+    sprite: {fileID: 21300000, guid: 202a681e16a76fc42a3695b67eb24b8d, type: 3}
+    opaque:
+      X: 0
+      Y: 0
+      Width: 204
+      Height: 204
+  - kind: ui
     id: signature-chain
     subject: signature-chain
     variant: static
     sprite: {fileID: 21300000, guid: 247bf06ff1df18241bf4835c6fc1a9a0, type: 3}
     opaque:
-      X: 5
-      Y: 5
-      Width: 150
-      Height: 430
+      X: 3
+      Y: 3
+      Width: 244
+      Height: 674
   - kind: ui
     id: tooltip
     subject: tooltip
@@ -734,6 +944,56 @@ MonoBehaviour:
       Width: 996
       Height: 383
   - kind: ui
+    id: top-bar-ard
+    subject: top-bar
+    variant: ard
+    sprite: {fileID: 21300000, guid: d61aae3618734ce438b0b6d4ad4b2b43, type: 3}
+    opaque:
+      X: 60
+      Y: 16
+      Width: 394
+      Height: 470
+  - kind: ui
+    id: top-bar-banner
+    subject: top-bar
+    variant: banner
+    sprite: {fileID: 21300000, guid: 4b770ecefc603ee409150f68fcc968d9, type: 3}
+    opaque:
+      X: 8
+      Y: 0
+      Width: 214
+      Height: 260
+  - kind: ui
+    id: top-bar-crp
+    subject: top-bar
+    variant: crp
+    sprite: {fileID: 21300000, guid: 0455cc4e6f9179945abdb002cc6703f6, type: 3}
+    opaque:
+      X: 0
+      Y: 26
+      Width: 498
+      Height: 460
+  - kind: ui
+    id: top-bar-essence
+    subject: top-bar
+    variant: essence
+    sprite: {fileID: 21300000, guid: b07f0d8c884bcf54284a96629a901180, type: 3}
+    opaque:
+      X: 175
+      Y: 149
+      Width: 160
+      Height: 235
+  - kind: ui
+    id: top-bar-node-normal-battle
+    subject: top-bar
+    variant: node-normal-battle
+    sprite: {fileID: 21300000, guid: 5aab664e0740fd743b91efb4d82441e7, type: 3}
+    opaque:
+      X: 77
+      Y: 15
+      Width: 346
+      Height: 475
+  - kind: ui
     id: top-bar
     subject: top-bar
     variant: static
@@ -741,8 +1001,8 @@ MonoBehaviour:
     opaque:
       X: 0
       Y: 0
-      Width: 3840
-      Height: 250
+      Width: 2560
+      Height: 110
   - kind: ui
     id: backdrop
     subject: backdrop
@@ -823,6 +1083,36 @@ MonoBehaviour:
       Y: 1
       Width: 26
       Height: 24
-  clips: []
+  clips:
+  - kind: enemy
+    id: rak-attack-left
+    subject: rak
+    variant: attack-left
+    clip: {fileID: 11400000, guid: c700ec9789cccd543aab9a67fa27a9d7, type: 2}
+  - kind: enemy
+    id: rak-attack-right
+    subject: rak
+    variant: attack-right
+    clip: {fileID: 11400000, guid: 335322b0b7d426a44a2de95ff0cb6919, type: 2}
+  - kind: enemy
+    id: rak-charge
+    subject: rak
+    variant: charge
+    clip: {fileID: 11400000, guid: 3b77f9267fedd6c4b9949273e356d97e, type: 2}
+  - kind: enemy
+    id: rak-defend
+    subject: rak
+    variant: defend
+    clip: {fileID: 11400000, guid: 19cb7af8e1fe27b45ae32158df4caa89, type: 2}
+  - kind: enemy
+    id: rak-idle
+    subject: rak
+    variant: idle
+    clip: {fileID: 11400000, guid: 2ca9f0330d3a35147b965324e53e0be2, type: 2}
+  - kind: player
+    id: aika-idle
+    subject: aika
+    variant: idle
+    clip: {fileID: 11400000, guid: 508c5d02cce8b834c830bda71d3eef0e, type: 2}
   font: {fileID: 12800000, guid: 9fb76cda3fb75e3419a47e1fe253fbb7, type: 3}
   boldFont: {fileID: 12800000, guid: 02fb3647291bc504187c9768891e230a, type: 3}

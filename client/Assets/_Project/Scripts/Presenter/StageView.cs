@@ -9,10 +9,16 @@ using UnityEngine;
 namespace Chiki.Client.Presenter
 {
     /// <summary>
-    /// The stage the battle is fought on (PRD 3.14.1, P5.1 to P5.3): the arena behind everything
-    /// with its clouds and fireflies, the enemy standing on the right facing left and the player
-    /// on the left facing right, both on the stone at the arena's floor line and both behind the
-    /// HUD. Every position is measured in the artist's 2560 by 1440 battle reference.
+    /// The stage the battle is fought on (PRD 3.14.1, P5.1 to P5.3): the arena behind everything,
+    /// the enemy standing on the right facing left and the player on the left facing right, both
+    /// on the stone at the arena's floor line and both behind the HUD. Every position is measured
+    /// in the artist's 2560 by 1440 battle reference.
+    ///
+    /// The arena is stacked from the artist's layers, back to front: the stars, the moon, the
+    /// clouds, the back trees, the front trees and the ground with its stone, then the fireflies.
+    /// The three in the sky drift left at their own speeds, the farthest slowest, which is the
+    /// whole of the parallax: the trees and the ground never move. While the layers are owed the
+    /// flat <c>arena</c> picture stands in, still.
     ///
     /// The enemy is driven by the chart, not by the stream: every render looks at the actions
     /// still to come and starts each one's clip early enough that its strike frame lands on the
@@ -24,17 +30,24 @@ namespace Chiki.Client.Presenter
     [DisallowMultipleComponent]
     public sealed class StageView : MonoBehaviour, IBattlePresenter
     {
-        /// <summary>The arena's kind and id in the visual catalogue (P5.3).</summary>
+        /// <summary>The arena's kind in the visual catalogue (P5.3), and the id of the flat picture drawn while the layers are owed.</summary>
         public const string BackgroundKind = "bg";
         public const string BackgroundId = "arena";
+
+        /// <summary>The arena's layers, back to front (operator art, 2026-12-11). The stars and the ground are the two the stack cannot do without.</summary>
+        public const string StarsId = "stars";
+        public const string MoonId = "moon";
+        public const string CloudsId = "clouds";
+        public const string BackTreesId = "back-trees";
+        public const string FrontTreesId = "front-trees";
+        public const string GroundId = "ground";
+
+        /// <summary>The firefly hung over the arena at each of <see cref="FireflyPoints"/>.</summary>
+        public const string FireflyId = "firefly";
 
         /// <summary>The kinds the two fighters' clips are catalogued under.</summary>
         public const string PlayerKind = "player";
         public const string EnemyKind = "enemy";
-
-        /// <summary>The drifting cloud band and the firefly of the arena, catalogued with it.</summary>
-        public const string CloudsId = "clouds";
-        public const string FireflyId = "firefly";
 
         /// <summary>The player character on the stage, as the battle art names her (operator art, 2026-12-11).</summary>
         public const string PlayerSubject = "aika";
@@ -55,6 +68,9 @@ namespace Chiki.Client.Presenter
         /// <summary>The height of the frame the camera shows, in world units.</summary>
         public const float FrameHeight = BattleHud.CanvasHeight / BattleHud.PixelsPerUnit;
 
+        /// <summary>The width of the battle reference, in its own pixels.</summary>
+        public const float ReferenceWidth = 2560f;
+
         /// <summary>The floor line in world units: the fighters' feet stand 818 px down the reference frame, on the stone.</summary>
         public const float FloorY = (720f - 818f) * ReferenceUnit;
 
@@ -62,21 +78,45 @@ namespace Chiki.Client.Presenter
         public const float PlayerStandX = (1030.5f - 1280f) * ReferenceUnit;
         public const float EnemyStandX = (1301f - 1280f) * ReferenceUnit;
 
-        /// <summary>The sorting orders that put the arena behind its clouds and fireflies, those behind the fighters and all of it behind the HUD.</summary>
+        /// <summary>
+        /// The sorting orders that stack the arena back to front, all of it behind the fighters
+        /// and those behind the HUD. <see cref="BackgroundOrder"/> is the backmost picture's: the
+        /// stars, or the flat arena while the layers are owed.
+        /// </summary>
         public const int BackgroundOrder = -200;
+        public const int MoonOrder = -195;
         public const int CloudsOrder = -190;
+        public const int BackTreesOrder = -188;
+        public const int FrontTreesOrder = -186;
+        public const int GroundOrder = -184;
         public const int FireflyOrder = -180;
         public const int FighterOrder = -100;
 
-        /// <summary>The cloud band is drawn at twice the reference's size; its top edge sits 300 px down the frame.</summary>
-        public const float CloudsScale = 0.5f * ReferenceUnit * BattleHud.PixelsPerUnit;
-        public const float CloudsTopY = (720f - 300f) * ReferenceUnit;
+        /// <summary>
+        /// Reference pixels each sky layer drifts left in one second of audio time. The farther
+        /// the layer, the slower it goes; that difference is the parallax.
+        /// </summary>
+        public const float StarsDriftPerSecond = 3f;
+        public const float MoonDriftPerSecond = 5f;
+        public const float CloudsDriftPerSecond = 16f;
 
-        /// <summary>World units the clouds drift left in one second of audio time.</summary>
-        public const float CloudsDriftPerSecond = 0.12f;
+        /// <summary>
+        /// Reference pixels the copies of a band that fills its picture overlap by, so no line of
+        /// the clear colour opens where one ends and the next begins.
+        /// </summary>
+        public const float SeamOverlapPx = 2f;
 
-        /// <summary>The open sky between the trees, in reference pixels (left, top, right, bottom): the clouds show only inside it.</summary>
-        private static readonly Vector4 SkyWindow = new Vector4(700f, 300f, 2000f, 580f);
+        /// <summary>
+        /// The top-left corner of each layer that is not the whole frame, in reference pixels,
+        /// measured against the battle reference: where the moon and the cloud band start
+        /// before they drift, and where the back trees stand.
+        /// </summary>
+        private static readonly Vector2 MoonAt = new Vector2(1669f, 224f);
+        private static readonly Vector2 CloudsAt = new Vector2(628f, 18f);
+        private static readonly Vector2 BackTreesAt = new Vector2(19f, 368f);
+
+        /// <summary>The firefly is drawn at half the reference's size.</summary>
+        public const float FireflyScale = 0.5f * ReferenceUnit * BattleHud.PixelsPerUnit;
 
         /// <summary>Where the fireflies hang, in reference pixels, as the battle reference places them.</summary>
         private static readonly Vector2[] FireflyPoints =
@@ -95,11 +135,18 @@ namespace Chiki.Client.Presenter
         private Sim.Battle? _battle;
         private int _nextActionIndex;
         private int _windingUpIndex = -1;
-        private Transform? _clouds;
-        private float _cloudsSpan;
+        private SpriteRenderer? _frame;
+        private readonly System.Collections.Generic.List<Drifter> _drifters = new System.Collections.Generic.List<Drifter>();
         private readonly System.Collections.Generic.List<SpriteRenderer> _fireflies = new System.Collections.Generic.List<SpriteRenderer>();
 
+        /// <summary>The backmost picture of the arena: the first copy of the stars, or the flat arena while the layers are owed.</summary>
         public SpriteRenderer Background { get; private set; } = null!;
+
+        /// <summary>Whether the arena is stacked from its layers; false while the stars or the ground are owed and the flat arena stands in.</summary>
+        public bool Layered { get; private set; }
+
+        /// <summary>The sky layers that drift, back to front: the stars, the moon and the clouds, each where its art ships.</summary>
+        public System.Collections.Generic.IReadOnlyList<Drifter> Drifters => _drifters;
 
         /// <summary>The fireflies hanging over the arena; empty while their art is owed.</summary>
         public System.Collections.Generic.IReadOnlyList<SpriteRenderer> Fireflies => _fireflies;
@@ -149,20 +196,17 @@ namespace Chiki.Client.Presenter
             stage._driver = driver;
             stage._battle = driver.Battle;
 
-            var backdrop = new GameObject("Arena");
-            backdrop.transform.SetParent(root.transform, false);
-            stage.Background = backdrop.AddComponent<SpriteRenderer>();
-            bool arenaShipped = VisualCatalogue.Active.Has(BackgroundKind, BackgroundId);
-            stage.Background.sprite = VisualCatalogue.Active.Sprite(BackgroundKind, BackgroundId);
-            stage.Background.sortingOrder = BackgroundOrder;
-            if (arenaShipped && stage.Background.sprite.bounds.size.y > 0f)
+            stage.Layered = VisualCatalogue.Active.Has(BackgroundKind, StarsId) && VisualCatalogue.Active.Has(BackgroundKind, GroundId);
+            if (stage.Layered)
             {
-                // The arena is the whole reference frame, so it is drawn at the height of the camera's.
-                float fit = FrameHeight / stage.Background.sprite.bounds.size.y;
-                backdrop.transform.localScale = new Vector3(fit, fit, 1f);
+                stage.BuildLayers(root.transform);
+            }
+            else
+            {
+                stage.BuildFlatArena(root.transform);
             }
 
-            stage.BuildAmbience(root.transform);
+            stage.BuildFireflies(root.transform);
 
             var clock = driver.Clock;
             var map = stage._battle?.BeatMap;
@@ -187,19 +231,18 @@ namespace Chiki.Client.Presenter
         }
 
         /// <summary>
-        /// Whether the arena covers everything a camera frames. The background is wider than the
-        /// 16:9 frame so an ultrawide window shows more of its sides and never the clear colour
-        /// (P5.3).
+        /// Whether the arena covers everything a camera frames (P5.3). It is measured on the
+        /// picture that never moves: the ground of the stacked arena, or the flat one.
         /// </summary>
         public bool Covers(Camera camera)
         {
-            if (camera == null || Background.sprite == null)
+            if (camera == null || _frame == null || _frame.sprite == null)
             {
                 return false;
             }
 
             const float slack = 0.001f;
-            var bounds = Background.bounds;
+            var bounds = _frame.bounds;
             var eye = camera.transform.position;
             float halfHeight = camera.orthographicSize;
             float halfWidth = halfHeight * camera.aspect;
@@ -246,80 +289,151 @@ namespace Chiki.Client.Presenter
             HasRendered = true;
         }
 
-        /// <summary>
-        /// The arena's moving dressing, where its art ships: the cloud band, two copies side by
-        /// side so it can drift without an end, shown only inside the open sky between the
-        /// trees; and the fireflies at their places in the reference.
-        /// </summary>
-        private void BuildAmbience(Transform root)
+        /// <summary>The flat arena, drawn whole and still while the layers are owed.</summary>
+        private void BuildFlatArena(Transform root)
         {
-            var catalogue = VisualCatalogue.Active;
-            if (catalogue.Has(BackgroundKind, CloudsId))
+            var backdrop = new GameObject("Arena");
+            backdrop.transform.SetParent(root, false);
+            Background = backdrop.AddComponent<SpriteRenderer>();
+            bool arenaShipped = VisualCatalogue.Active.Has(BackgroundKind, BackgroundId);
+            Background.sprite = VisualCatalogue.Active.Sprite(BackgroundKind, BackgroundId);
+            Background.sortingOrder = BackgroundOrder;
+            if (arenaShipped && Background.sprite.bounds.size.y > 0f)
             {
-                var sprite = catalogue.Sprite(BackgroundKind, CloudsId);
-                var band = new GameObject("Clouds");
-                band.transform.SetParent(root, false);
-                _clouds = band.transform;
-                _cloudsSpan = sprite.bounds.size.x * CloudsScale;
-                float centreY = CloudsTopY - sprite.bounds.size.y * CloudsScale / 2f;
-                for (int i = 0; i < 2; i++)
-                {
-                    var copy = new GameObject("Band" + (i + 1));
-                    copy.transform.SetParent(band.transform, false);
-                    copy.transform.localPosition = new Vector3(i * _cloudsSpan, centreY, 0f);
-                    copy.transform.localScale = new Vector3(CloudsScale, CloudsScale, 1f);
-                    var renderer = copy.AddComponent<SpriteRenderer>();
-                    renderer.sprite = sprite;
-                    renderer.sortingOrder = CloudsOrder;
-                    renderer.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
-                }
-
-                var window = new GameObject("Sky");
-                window.transform.SetParent(root, false);
-                var topLeft = ReferencePoint(SkyWindow.x, SkyWindow.y);
-                var bottomRight = ReferencePoint(SkyWindow.z, SkyWindow.w);
-                var white = VisualCatalogue.White;
-                window.transform.localPosition = new Vector3((topLeft.x + bottomRight.x) / 2f, (topLeft.y + bottomRight.y) / 2f, 0f);
-                window.transform.localScale = new Vector3(
-                    (bottomRight.x - topLeft.x) / Mathf.Max(0.0001f, white.bounds.size.x),
-                    (topLeft.y - bottomRight.y) / Mathf.Max(0.0001f, white.bounds.size.y),
-                    1f);
-                var mask = window.AddComponent<SpriteMask>();
-                mask.sprite = white;
-                mask.alphaCutoff = 0f;
+                // The arena is the whole reference frame, so it is drawn at the height of the camera's.
+                float fit = FrameHeight / Background.sprite.bounds.size.y;
+                backdrop.transform.localScale = new Vector3(fit, fit, 1f);
             }
 
-            if (catalogue.Has(BackgroundKind, FireflyId))
+            _frame = Background;
+        }
+
+        /// <summary>
+        /// Stacks the arena from its layers, back to front. The stars and the clouds are bands:
+        /// copies side by side that wrap on their own width, so they drift without an end. The
+        /// moon is one sprite that crosses the frame and comes back in from the right. The trees
+        /// and the ground stand still. A layer between the stars and the ground that is owed is
+        /// simply left out.
+        /// </summary>
+        private void BuildLayers(Transform root)
+        {
+            var catalogue = VisualCatalogue.Active;
+
+            // The stars carry the night sky's gradient, which only changes top to bottom, so the
+            // copies can overlap by a hair without the join showing.
+            var stars = catalogue.Sprite(BackgroundKind, StarsId);
+            float starsSpan = Mathf.Max(1f, stars.rect.width - SeamOverlapPx);
+            var starsBand = Band(root, "Stars", stars, BackgroundOrder, 0f, starsSpan);
+            Background = starsBand.GetChild(0).GetComponent<SpriteRenderer>();
+            _drifters.Add(new Drifter(StarsId, starsBand, 0f, starsSpan, starsSpan, StarsDriftPerSecond));
+
+            if (catalogue.Has(BackgroundKind, MoonId))
             {
-                var sprite = catalogue.Sprite(BackgroundKind, FireflyId);
-                var swarm = new GameObject("Fireflies");
-                swarm.transform.SetParent(root, false);
-                foreach (var point in FireflyPoints)
-                {
-                    var fly = new GameObject("Firefly");
-                    fly.transform.SetParent(swarm.transform, false);
-                    var at = ReferencePoint(point.x, point.y);
-                    fly.transform.localPosition = new Vector3(at.x, at.y, 0f);
-                    fly.transform.localScale = new Vector3(CloudsScale, CloudsScale, 1f);
-                    var renderer = fly.AddComponent<SpriteRenderer>();
-                    renderer.sprite = sprite;
-                    renderer.sortingOrder = FireflyOrder;
-                    _fireflies.Add(renderer);
-                }
+                var moon = catalogue.Sprite(BackgroundKind, MoonId);
+                var body = new GameObject("Moon").transform;
+                body.SetParent(root, false);
+                Still(body, "Sprite", moon, MoonOrder, 0f, MoonAt.y);
+
+                // The moon leaves whole on the left before it comes back in on the right.
+                float width = moon.rect.width;
+                _drifters.Add(new Drifter(MoonId, body, MoonAt.x, ReferenceWidth + width, width, MoonDriftPerSecond));
+            }
+
+            if (catalogue.Has(BackgroundKind, CloudsId))
+            {
+                var clouds = catalogue.Sprite(BackgroundKind, CloudsId);
+                float span = Mathf.Max(1f, clouds.rect.width);
+                var band = Band(root, "Clouds", clouds, CloudsOrder, CloudsAt.y, span);
+                _drifters.Add(new Drifter(CloudsId, band, CloudsAt.x, span, span, CloudsDriftPerSecond));
+            }
+
+            if (catalogue.Has(BackgroundKind, BackTreesId))
+            {
+                Still(root, "BackTrees", catalogue.Sprite(BackgroundKind, BackTreesId), BackTreesOrder, BackTreesAt.x, BackTreesAt.y);
+            }
+
+            if (catalogue.Has(BackgroundKind, FrontTreesId))
+            {
+                Still(root, "FrontTrees", catalogue.Sprite(BackgroundKind, FrontTreesId), FrontTreesOrder, 0f, 0f);
+            }
+
+            _frame = Still(root, "Ground", catalogue.Sprite(BackgroundKind, GroundId), GroundOrder, 0f, 0f);
+        }
+
+        /// <summary>
+        /// One layer drawn at the reference's size with its top-left corner on a point of the
+        /// reference, measured from its parent's own origin.
+        /// </summary>
+        private static SpriteRenderer Still(Transform parent, string name, Sprite sprite, int sortingOrder, float leftPx, float topPx)
+        {
+            var layer = new GameObject(name);
+            layer.transform.SetParent(parent, false);
+
+            // One pixel of the art is one pixel of the reference, whatever the sprite's own pivot.
+            float scale = ReferenceUnit * sprite.pixelsPerUnit;
+            var corner = ReferencePoint(leftPx, topPx);
+            layer.transform.localPosition = new Vector3(corner.x - sprite.bounds.min.x * scale, corner.y - sprite.bounds.max.y * scale, 0f);
+            layer.transform.localScale = new Vector3(scale, scale, 1f);
+
+            var renderer = layer.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.sortingOrder = sortingOrder;
+            return renderer;
+        }
+
+        /// <summary>
+        /// A band of copies of one sprite side by side, a span apart, the first with its left
+        /// edge on the frame's: as many as cover the frame wherever the band has drifted to.
+        /// </summary>
+        private static Transform Band(Transform root, string name, Sprite sprite, int sortingOrder, float topPx, float spanPx)
+        {
+            var band = new GameObject(name).transform;
+            band.SetParent(root, false);
+            int copies = Mathf.CeilToInt(ReferenceWidth / spanPx) + 1;
+            for (int i = 0; i < copies; i++)
+            {
+                Still(band, "Band" + (i + 1), sprite, sortingOrder, i * spanPx, topPx);
+            }
+
+            return band;
+        }
+
+        /// <summary>The fireflies at their places in the reference, where their art ships.</summary>
+        private void BuildFireflies(Transform root)
+        {
+            var catalogue = VisualCatalogue.Active;
+            if (!catalogue.Has(BackgroundKind, FireflyId))
+            {
+                return;
+            }
+
+            var sprite = catalogue.Sprite(BackgroundKind, FireflyId);
+            var swarm = new GameObject("Fireflies");
+            swarm.transform.SetParent(root, false);
+            foreach (var point in FireflyPoints)
+            {
+                var fly = new GameObject("Firefly");
+                fly.transform.SetParent(swarm.transform, false);
+                var at = ReferencePoint(point.x, point.y);
+                fly.transform.localPosition = new Vector3(at.x, at.y, 0f);
+                fly.transform.localScale = new Vector3(FireflyScale, FireflyScale, 1f);
+                var renderer = fly.AddComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.sortingOrder = FireflyOrder;
+                _fireflies.Add(renderer);
             }
         }
 
         /// <summary>
-        /// Moves the dressing to an audio time: the clouds drift left and wrap on their own
-        /// width, and each firefly pulses out of step with its neighbours. Audio time only, like
+        /// Moves the dressing to an audio time: every sky layer to where it has drifted, and each
+        /// firefly through its pulse, out of step with its neighbours. Audio time only, like
         /// everything else on the stage.
         /// </summary>
         private void RenderAmbience(int audioTimeMs)
         {
-            if (_clouds != null && _cloudsSpan > 0f)
+            foreach (var drifter in _drifters)
             {
-                float drift = Mathf.Repeat(audioTimeMs / 1000f * CloudsDriftPerSecond, _cloudsSpan);
-                _clouds.localPosition = new Vector3(-drift, 0f, 0f);
+                drifter.Body.localPosition = new Vector3(drifter.LeftAt(audioTimeMs) * ReferenceUnit, 0f, 0f);
             }
 
             for (int i = 0; i < _fireflies.Count; i++)
@@ -399,6 +513,48 @@ namespace Chiki.Client.Presenter
             }
 
             Render(Math.Max(0, clock.NowMs));
+        }
+    }
+
+    /// <summary>
+    /// One sky layer of the arena that drifts left with audio time and wraps (operator art,
+    /// 2026-12-11). Its left edge starts <see cref="StartPx"/> along the reference frame, moves
+    /// <see cref="SpeedPx"/> reference pixels a second, and every <see cref="SpanPx"/> it has
+    /// travelled it is back where it began. <see cref="LeadPx"/> is how far left of the frame
+    /// the edge may stand: a band's own span, so its copies always cover the frame, or the
+    /// moon's width, so it is out of sight when it jumps back to the right.
+    /// </summary>
+    public readonly struct Drifter
+    {
+        public Drifter(string id, Transform body, float startPx, float spanPx, float leadPx, float speedPx)
+        {
+            Id = id;
+            Body = body;
+            StartPx = startPx;
+            SpanPx = spanPx;
+            LeadPx = leadPx;
+            SpeedPx = speedPx;
+        }
+
+        /// <summary>The layer's id in the visual catalogue.</summary>
+        public string Id { get; }
+
+        /// <summary>The transform that is moved; the layer's sprites hang under it.</summary>
+        public Transform Body { get; }
+
+        public float StartPx { get; }
+
+        public float SpanPx { get; }
+
+        public float LeadPx { get; }
+
+        public float SpeedPx { get; }
+
+        /// <summary>Where the layer's left edge stands at an audio time, in reference pixels from the frame's left edge.</summary>
+        public float LeftAt(int audioTimeMs)
+        {
+            float travelled = audioTimeMs / 1000f * SpeedPx;
+            return Mathf.Repeat(StartPx + LeadPx - travelled, SpanPx) - LeadPx;
         }
     }
 }

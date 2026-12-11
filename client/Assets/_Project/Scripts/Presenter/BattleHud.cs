@@ -9,8 +9,9 @@ using UnityEngine.UI;
 namespace Chiki.Client.Presenter
 {
     /// <summary>
-    /// The minimal combat presenter (Phase 14): a world-space canvas holding the Rhythm Line,
-    /// both slot rows, the two bars with their status icons, and the judgment feedback, every
+    /// The minimal combat presenter (Phase 14): a world-space canvas holding the top bar, the
+    /// Rhythm Line, both slot rows on the card plate, the Signature Chain, the two bars with
+    /// their status icons, and the judgment feedback, every
     /// one attached to the driver's event stream. Built in code until the prefabs and visual
     /// catalogues carry art; the layout is a 1920 by 1080 canvas at 100 pixels per unit.
     /// </summary>
@@ -21,26 +22,33 @@ namespace Chiki.Client.Presenter
         public const float CanvasHeight = 1080f;
         public const float PixelsPerUnit = 100f;
 
+        // Every point below is measured in the artist's 2560 by 1440 battle reference and
+        // brought to the canvas at three quarters, from its centre with y up.
+
         /// <summary>Over the enemy on the stage.</summary>
-        public static readonly Vector2 EnemyPoint = new Vector2(520f, 150f);
+        public static readonly Vector2 EnemyPoint = new Vector2(14f, 60f);
 
         /// <summary>Over the player on the stage, where a heavy hit bursts (P4.2).</summary>
-        public static readonly Vector2 PlayerPoint = new Vector2(-520f, -150f);
+        public static readonly Vector2 PlayerPoint = new Vector2(-186f, 45f);
 
         /// <summary>The top bar, flush with the top edge.</summary>
-        public static readonly Vector2 TopBarPoint = new Vector2(0f, 477.5f);
+        public static readonly Vector2 TopBarPoint = new Vector2(0f, 498.75f);
 
-        /// <summary>The enemy's bar, right, directly under the top bar (whose bottom edge is 415 above the centre); its statuses hang under it.</summary>
-        public static readonly Vector2 EnemyBarPoint = new Vector2(640f, 389f);
+        /// <summary>The player's ARD bar, standing in the bottom-left corner; its statuses run down its left side.</summary>
+        public static readonly Vector2 PlayerBarPoint = new Vector2(-852.75f, -377.25f);
 
-        /// <summary>The player's bar, left, directly under the top bar; its statuses hang under it.</summary>
-        public static readonly Vector2 PlayerBarPoint = new Vector2(-640f, 389f);
+        /// <summary>The enemy's HP bar, standing beside the player's; its statuses run down its right side.</summary>
+        public static readonly Vector2 EnemyBarPoint = new Vector2(-792.75f, -377.25f);
 
-        /// <summary>The Rhythm Line, just above the card panel's Category icons.</summary>
-        public static readonly Vector2 RhythmLinePoint = new Vector2(0f, -215f);
+        /// <summary>The Rhythm Line, between the stage and the card plate, from 118 to 2222 px across the reference.</summary>
+        public static readonly Vector2 RhythmLinePoint = new Vector2(-82.5f, -176.25f);
+        public static readonly Vector2 RhythmLineSize = new Vector2(1578f, 110f);
 
-        /// <summary>The card panel, flush with the bottom edge.</summary>
-        public static readonly Vector2 SlotRowsPoint = new Vector2(0f, -407.5f);
+        /// <summary>The card plate, centred along the bottom edge.</summary>
+        public static readonly Vector2 SlotRowsPoint = new Vector2(0f, -378.4f);
+
+        /// <summary>The Signature Chain, standing right of the card plate.</summary>
+        public static readonly Vector2 SignatureChainPoint = new Vector2(822.4f, -377.25f);
 
         public Canvas Canvas { get; private set; } = null!;
 
@@ -52,6 +60,9 @@ namespace Chiki.Client.Presenter
         public SlotRowsView Slots { get; private set; } = null!;
 
         public StatusIconsView Statuses { get; private set; } = null!;
+
+        /// <summary>The three boxes of banked cards beside the card plate (PRD 3.3.6.1).</summary>
+        public SignatureChainView SignatureChain { get; private set; } = null!;
 
         public JudgmentCues Cues { get; private set; } = null!;
 
@@ -93,11 +104,13 @@ namespace Chiki.Client.Presenter
             // still owns it, and takes it down with itself.
             hud.Stage = StageView.Build(driver);
 
-            hud.RhythmLine = RhythmLineView.Build(driver, rect, RhythmLinePoint, new Vector2(1600f, 180f));
+            hud.RhythmLine = RhythmLineView.Build(driver, rect, RhythmLinePoint, RhythmLineSize);
             hud.TopBar = TopBarView.Build(driver, rect, TopBarPoint, held ?? HeldItems.None);
+            hud.Slots = SlotRowsView.Build(driver, rect, SlotRowsPoint, cardInSlot, input);
+            hud.SignatureChain = SignatureChainView.Build(driver, rect, SignatureChainPoint, cardInSlot);
+            // After the plate, so a status tooltip opens over it rather than under it.
             hud.Statuses = StatusIconsView.Build(driver, rect, EnemyBarPoint, PlayerBarPoint);
             hud.HitEffect = HitEffectView.Build(rect, PlayerPoint, driver.Clock);
-            hud.Slots = SlotRowsView.Build(driver, rect, SlotRowsPoint, cardInSlot, input);
             // CRP stays tracked for the run and the tests, but is not shown in battle (operator layout, 2026-10-23).
             hud.Crp = CrpView.Build(driver, rect, new Vector2(0f, 500f));
             hud.Crp.gameObject.SetActive(false);

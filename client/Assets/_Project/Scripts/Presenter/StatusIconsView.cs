@@ -11,63 +11,66 @@ using UnityEngine.UI;
 namespace Chiki.Client.Presenter
 {
     /// <summary>
-    /// One side's bar, the enemy's HP or the player's ARD, with its status icons sitting above
-    /// it (PRD 3.3.7.1). Each status kind on that side is one icon with its total stacks and the
-    /// longest time left; a status that lasts until consumed shows no countdown. The bar is a
-    /// frame with a horizontal filled image inside it, and Block (PRD 3.3.4.2) is its own icon
-    /// and value beside the bar, never a suffix on the bar's text (P4.4).
+    /// One side's bar, the enemy's HP or the player's ARD (PRD 3.3.7.1), as the battle art draws
+    /// it: a tall frame in the bottom-left corner with a gem at its foot, blue for the player and
+    /// red for the enemy, filling from the bottom. While the side holds Block (PRD 3.3.4.2) the
+    /// fill turns to the art's Block colour and the Block value is written on the bar. Each
+    /// status kind on that side is one icon with its total stacks and the longest time left, in
+    /// a column beside the bar on its outer side; a status that lasts until consumed shows no
+    /// countdown.
     /// </summary>
     public sealed class SideBarView
     {
-        public const float BarHeight = 32f;
+        /// <summary>The bar art, 80 by 680, drawn at 0.375 of its pixel size like the rest of the battle art.</summary>
+        public const float ArtScale = 0.375f;
+        public const float BarWidth = 80f * ArtScale;
+        public const float BarHeight = 680f * ArtScale;
+
         public const float IconSize = 44f;
         public const float IconGap = 6f;
 
         /// <summary>The kind a standing ability's badge is catalogued under (P2.4).</summary>
         public const string AbilityKind = "ability";
 
-        /// <summary>The kind the bar frame, the two fills and the Block icon are catalogued under (P4.4).</summary>
+        /// <summary>The kind the bar frames and fills are catalogued under (P4.4).</summary>
         public const string UiKind = "ui";
 
-        public const string FrameId = "bar-frame";
-        public const string EnemyFillId = "bar-fill-enemy";
-        public const string ArdFillId = "bar-fill-ard";
-        public const string BlockId = "block";
+        public const string PlayerFrameId = "bar-player";
+        public const string EnemyFrameId = "bar-enemy";
+        public const string FillId = "bar-fill";
+        public const string PlayerBlockFillId = "bar-player-block";
+        public const string EnemyBlockFillId = "bar-enemy-block";
 
-        /// <summary>How far inside the frame the fill sits on every side, so the frame's rim stays visible (P4.4).</summary>
-        public const float FillInset = 4f;
-
-        /// <summary>The Block icon's drawn size beside the bar (P4.4).</summary>
-        public const float BlockIconSize = 34f;
+        /// <summary>
+        /// The part of the bar art the fill shows through, in its own pixel rows from the top:
+        /// the fill's first row and the frame's border above the gem.
+        /// </summary>
+        public const float InteriorTopPx = 15f;
+        public const float InteriorBottomPx = 603f;
+        public const float ArtHeightPx = 680f;
 
         private static readonly Color BarBackground = new Color(0.12f, 0.12f, 0.15f, 1f);
-        private static readonly Color EnemyFill = new Color(0.8f, 0.2f, 0.25f, 1f);
-        private static readonly Color PlayerFill = new Color(0.8f, 0.2f, 0.25f, 1f); // Red like the enemy's (operator choice, 2026-10-23).
-        private static readonly Color BlockTint = new Color(0.6f, 0.72f, 0.88f, 1f);
+        private static readonly Color HealthTint = new Color(0.8f, 0.2f, 0.25f, 1f);
+        private static readonly Color BlockTint = new Color(0.16f, 0.71f, 0.82f, 1f);
 
-        private readonly float _width;
         private readonly Image _frame;
         private readonly Image _fill;
         private readonly Image _ability;
-        private readonly Image _blockIcon;
         private readonly UnityEngine.UI.Text _blockValue;
         private readonly UnityEngine.UI.Text _label;
+        private readonly LinePiece _healthPiece;
+        private readonly LinePiece _blockPiece;
         private readonly List<StatusIconWidget> _pool = new List<StatusIconWidget>();
         private readonly List<StatusIconWidget> _shown = new List<StatusIconWidget>();
+        private bool _blocked;
 
         public StatusTarget Side { get; }
-
-        /// <summary>The player's row runs left to right from its bar's left end; the enemy's mirrors it, right to left from the right end (operator layout, 2026-10-23).</summary>
-        private float Mirror(float x)
-        {
-            return Side == StatusTarget.Enemy ? -x : x;
-        }
 
         public RectTransform Root { get; }
 
         public RectTransform Bar { get; }
 
-        /// <summary>The row the icons sit in, under the bar.</summary>
+        /// <summary>The column the icons sit in, beside the bar: left of the player's, right of the enemy's.</summary>
         public RectTransform IconsRow { get; }
 
         /// <summary>The icons on screen, one per status kind on this side, in kind order.</summary>
@@ -79,67 +82,70 @@ namespace Chiki.Client.Presenter
         /// <summary>The frame the bar is drawn in (P4.4).</summary>
         public Image Frame => _frame;
 
-        /// <summary>The bar's fill, a horizontally filled image (P4.4).</summary>
+        /// <summary>The bar's fill, a vertically filled image rising from the gem (P4.4).</summary>
         public Image FillImage => _fill;
 
         /// <summary>How full the bar is, 0 at empty and 1 at full (P4.4).</summary>
-        public float Fill => _fill.fillAmount;
+        public float Fill { get; private set; } = 1f;
 
-        /// <summary>The Block icon beside the bar (PRD 3.3.4.2); hidden while the side holds no Block.</summary>
-        public Image BlockIcon => _blockIcon;
-
-        /// <summary>The Block value beside its icon; empty while the side holds no Block.</summary>
+        /// <summary>The Block value written on the bar; empty while the side holds no Block.</summary>
         public string BlockText => _blockValue.text;
 
-        public bool BlockShown => _blockIcon.gameObject.activeSelf;
+        /// <summary>Whether the bar shows the side's Block: its fill in the Block colour and the value on it.</summary>
+        public bool BlockShown => _blocked;
 
         /// <summary>The content id the badge shows, or null while no ability stands.</summary>
         public string? AbilityShown { get; private set; }
 
+        /// <summary>The bar's value as text; kept for the tests, not drawn, since the bar art leaves it no room.</summary>
         public string LabelText => _label.text;
 
-        internal SideBarView(StatusTarget side, RectTransform parent, Vector2 anchoredPosition, float width)
+        internal SideBarView(StatusTarget side, RectTransform parent, Vector2 anchoredPosition)
         {
             Side = side;
-            _width = width;
-            Root = HudFactory.Rect(side + "Bar", parent, anchoredPosition, new Vector2(width, BarHeight + IconGap + IconSize));
+            bool enemy = side == StatusTarget.Enemy;
+            Root = HudFactory.Rect(side + "Bar", parent, anchoredPosition, new Vector2(BarWidth, BarHeight));
 
-            var framePiece = new LinePiece(UiKind, FrameId, BarBackground);
-            _frame = HudFactory.Image("Bar", Root, framePiece.Tint, Vector2.zero, new Vector2(width, BarHeight), framePiece.Sprite);
+            var framePiece = new LinePiece(UiKind, enemy ? EnemyFrameId : PlayerFrameId, BarBackground);
+            _frame = HudFactory.Image("Bar", Root, framePiece.Tint, Vector2.zero, new Vector2(BarWidth, BarHeight), framePiece.Sprite);
             Bar = _frame.rectTransform;
 
-            bool enemy = side == StatusTarget.Enemy;
-            var fillPiece = new LinePiece(UiKind, enemy ? EnemyFillId : ArdFillId, enemy ? EnemyFill : PlayerFill);
-            _fill = HudFactory.StretchedImage("Fill", Bar, fillPiece.Tint, fillPiece.Sprite);
-            _fill.rectTransform.offsetMin = new Vector2(FillInset, FillInset);
-            _fill.rectTransform.offsetMax = new Vector2(-FillInset, -FillInset);
+            // The fill art runs on behind the gem, so it is clipped to the bar's interior; inside
+            // the clip it keeps the bar's own rect, which is what lines it up with the frame.
+            float bottomInset = (ArtHeightPx - InteriorBottomPx) * ArtScale;
+            float topInset = InteriorTopPx * ArtScale;
+            var interior = HudFactory.Stretch(HudFactory.Rect("Interior", Bar));
+            interior.offsetMin = new Vector2(0f, bottomInset);
+            interior.offsetMax = new Vector2(0f, -topInset);
+            interior.gameObject.AddComponent<RectMask2D>();
+
+            _healthPiece = new LinePiece(UiKind, FillId, HealthTint);
+            _blockPiece = new LinePiece(UiKind, enemy ? EnemyBlockFillId : PlayerBlockFillId, BlockTint);
+            _fill = HudFactory.StretchedImage("Fill", interior, _healthPiece.Tint, _healthPiece.Sprite);
+            _fill.rectTransform.offsetMin = new Vector2(0f, -bottomInset);
+            _fill.rectTransform.offsetMax = new Vector2(0f, topInset);
             _fill.type = UnityEngine.UI.Image.Type.Filled;
-            _fill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
-            _fill.fillOrigin = (int)UnityEngine.UI.Image.OriginHorizontal.Left;
-            _fill.fillAmount = 1f;
+            _fill.fillMethod = UnityEngine.UI.Image.FillMethod.Vertical;
+            _fill.fillOrigin = (int)UnityEngine.UI.Image.OriginVertical.Bottom;
+            ApplyFill();
 
             _label = HudFactory.StretchedText("Label", Bar, 18, Color.white, TextAnchor.MiddleCenter);
+            _label.gameObject.SetActive(false);
 
-            var blockPiece = new LinePiece(UiKind, BlockId, BlockTint);
-            _blockIcon = HudFactory.Image(
-                "Block",
-                Root,
-                blockPiece.Tint,
-                // Under the bar's right end, left of the ability badge's place in the status row.
-                new Vector2(0f, -(BarHeight / 2f + IconGap + IconSize / 2f)),
-                new Vector2(BlockIconSize, BlockIconSize),
-                blockPiece.Sprite);
-            _blockValue = HudFactory.StretchedText("BlockValue", _blockIcon.rectTransform, 20, Color.white, TextAnchor.MiddleCenter);
-            _blockIcon.gameObject.SetActive(false);
+            _blockValue = HudFactory.Text("BlockValue", Bar, 16, Color.white, TextAnchor.MiddleCenter, bold: true);
+            _blockValue.rectTransform.anchoredPosition = new Vector2(0f, (bottomInset - topInset) / 2f);
+            _blockValue.rectTransform.sizeDelta = new Vector2(BarWidth, 24f);
+            _blockValue.gameObject.SetActive(false);
 
-            // The statuses sit directly under the bar (operator layout, 2026-10-23), the bar itself directly under the top bar.
-            IconsRow = HudFactory.Rect("Statuses", Root, new Vector2(0f, -(BarHeight / 2f + IconGap + IconSize / 2f)), new Vector2(width, IconSize));
+            // The statuses run down a column on the bar's outer side, so neither column crosses the other bar.
+            float columnX = (BarWidth / 2f + IconGap + IconSize / 2f) * (enemy ? 1f : -1f);
+            IconsRow = HudFactory.Rect("Statuses", Root, new Vector2(columnX, 0f), new Vector2(IconSize, BarHeight));
 
             _ability = HudFactory.Image("Ability", IconsRow, Color.white, Vector2.zero, new Vector2(IconSize, IconSize));
             _ability.gameObject.SetActive(false);
         }
 
-        /// <summary>Shows a standing ability's badge at the end of this side's icon row, or hides it when the id is null (P2.4).</summary>
+        /// <summary>Shows a standing ability's badge at the head of this side's icon column, or hides it when the id is null (P2.4).</summary>
         public void ShowAbility(string? abilityId)
         {
             if (AbilityShown != abilityId)
@@ -162,20 +168,40 @@ namespace Chiki.Client.Presenter
 
         public void SetBar(int value, int max, string text)
         {
-            _fill.fillAmount = max > 0 ? Mathf.Clamp01(value / (float)max) : 0f;
+            Fill = max > 0 ? Mathf.Clamp01(value / (float)max) : 0f;
             _label.text = text;
+            ApplyFill();
         }
 
-        /// <summary>Shows this side's Block beside the bar as its icon and value, or hides both at zero (P4.4).</summary>
+        /// <summary>Shows this side's Block on the bar, its fill in the Block colour and the value written on it, or clears both at zero (P4.4).</summary>
         public void SetBlock(int block)
         {
-            _blockValue.text = block > 0 ? Strings.Format("bar.block", block) : string.Empty;
-            if (_blockIcon.gameObject.activeSelf != block > 0)
+            _blocked = block > 0;
+            _blockValue.text = _blocked ? Strings.Format("bar.block", block) : string.Empty;
+            if (_blockValue.gameObject.activeSelf != _blocked)
             {
-                _blockIcon.gameObject.SetActive(block > 0);
+                _blockValue.gameObject.SetActive(_blocked);
             }
 
-            LayoutRow();
+            ApplyFill();
+        }
+
+        /// <summary>
+        /// Draws the fill for the bar's fraction in the health or the Block art. The image is the
+        /// whole bar art tall, so the fraction is mapped onto the rows its interior covers.
+        /// </summary>
+        private void ApplyFill()
+        {
+            var piece = _blocked ? _blockPiece : _healthPiece;
+            if (_fill.sprite != piece.Sprite)
+            {
+                _fill.sprite = piece.Sprite;
+            }
+
+            _fill.color = piece.Tint;
+            float empty = (ArtHeightPx - InteriorBottomPx) / ArtHeightPx;
+            float full = (ArtHeightPx - InteriorTopPx) / ArtHeightPx;
+            _fill.fillAmount = Mathf.Lerp(empty, full, Fill);
         }
 
         /// <summary>Shows one icon per status kind on the side: total stacks and the longest time left (PRD 3.3.7.1).</summary>
@@ -225,28 +251,21 @@ namespace Chiki.Client.Presenter
         }
 
         /// <summary>
-        /// Lays the row out as one sequence from the bar's outer end inwards: the Block square,
-        /// then a standing ability's badge, then one icon per status. The player's row runs left
-        /// to right from its left end; the enemy's right to left from its right end (operator
-        /// layout, 2026-10-23).
+        /// Lays the column out as one sequence from the bar's top downwards: a standing ability's
+        /// badge, then one icon per status.
         /// </summary>
         private void LayoutRow()
         {
             int n = 0;
-            float Next() => Mirror(-_width / 2f + IconSize / 2f + n++ * (IconSize + IconGap));
-            if (_blockIcon.gameObject.activeSelf)
-            {
-                _blockIcon.rectTransform.anchoredPosition = new Vector2(Next(), _blockIcon.rectTransform.anchoredPosition.y);
-            }
-
+            float Next() => BarHeight / 2f - IconSize / 2f - n++ * (IconSize + IconGap);
             if (_ability.gameObject.activeSelf)
             {
-                _ability.rectTransform.anchoredPosition = new Vector2(Next(), 0f);
+                _ability.rectTransform.anchoredPosition = new Vector2(0f, Next());
             }
 
             foreach (var icon in _shown)
             {
-                icon.Rect.anchoredPosition = new Vector2(Next(), 0f);
+                icon.Rect.anchoredPosition = new Vector2(0f, Next());
             }
         }
 
@@ -273,8 +292,6 @@ namespace Chiki.Client.Presenter
     [DisallowMultipleComponent]
     public sealed class StatusIconsView : MonoBehaviour, IBattlePresenter
     {
-        public const float BarWidth = 560f;
-
         private int? _veilModifierId;
 
         public SideBarView Player { get; private set; } = null!;
@@ -290,8 +307,8 @@ namespace Chiki.Client.Presenter
 
             var root = HudFactory.Rect("Bars", parent);
             var view = root.gameObject.AddComponent<StatusIconsView>();
-            view.Enemy = new SideBarView(StatusTarget.Enemy, root, enemyPosition, BarWidth);
-            view.Player = new SideBarView(StatusTarget.Player, root, playerPosition, BarWidth);
+            view.Enemy = new SideBarView(StatusTarget.Enemy, root, enemyPosition);
+            view.Player = new SideBarView(StatusTarget.Player, root, playerPosition);
             if (driver.Battle != null)
             {
                 view.Refresh(driver.Battle);

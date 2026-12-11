@@ -18,38 +18,55 @@ namespace Chiki.Client.Presenter
     }
 
     /// <summary>
-    /// The bar along the top of the battle (operator layout, 2026-10-23): the two Charm slots in
-    /// its framed squares (PRD 3.9.6), the held Imprints left to right through both dark strips
-    /// (PRD 3.9.3), and beside the four icons on its right the run's Essence, ARD, CRP and Base
-    /// DMG (PRD 3.8.1, 3.2.16). Every position is measured from the bar art, which is authored
-    /// at 4K and drawn at half size.
+    /// The bar along the top of the battle, laid out as the artist's top-bar reference (version
+    /// D) on the plain strip art: the node banner hanging at its left with the encounter's node
+    /// icon, then the run's ARD, Essence, CRP and Base DMG (PRD 3.8.1, 3.2.16), each beside its
+    /// icon, then the two equipped Charms (PRD 3.9.6) and the held Imprints left to right
+    /// (PRD 3.9.3). Base DMG has no icon yet and is written out with its name.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TopBarView : MonoBehaviour, IBattlePresenter
     {
         public const string UiKind = "ui";
         public const string BarId = "top-bar";
+        public const string BannerId = "top-bar-banner";
+        public const string ArdIconId = "top-bar-ard";
+        public const string EssenceIconId = "top-bar-essence";
+        public const string CrpIconId = "top-bar-crp";
 
-        /// <summary>The bar art, 3840 by 250, at half size.</summary>
-        public static readonly Vector2 BarSize = new Vector2(1920f, 125f);
+        /// <summary>The node icon on the banner is this prefix and the node type's id (<c>top-bar-node-normal-battle</c>).</summary>
+        public const string NodeIconIdPrefix = "top-bar-node-";
 
-        /// <summary>The two Charm squares' centres from the bar's centre (at 4K: 1803 and 2009 from the left edge).</summary>
-        public static readonly float[] CharmSlotX = { -58.5f, 44.5f };
+        /// <summary>The bar art, 2560 by 110 on the battle reference, which the 1080p canvas shows at three quarters.</summary>
+        public static readonly Vector2 BarSize = new Vector2(1920f, 82.5f);
 
-        public const float CharmIconSize = 70f;
+        /// <summary>The banner art, 230 by 260 at twice the reference's size, hanging from the top edge at the bar's left.</summary>
+        public static readonly Vector2 BannerSize = new Vector2(86.25f, 97.5f);
+        public const float BannerX = -883f;
+        public const float NodeIconSize = 54f;
 
-        /// <summary>The dark strips either side of the squares (at 4K: 1196–1712 and 2099–2667), where the Imprints run left to right.</summary>
-        public static readonly (float Left, float Right)[] ImprintStrips = { (-362f, -104f), (89.5f, 373.5f) };
+        /// <summary>The four stats' icon centres from the bar's centre, as the reference spaces them: ARD, Essence, CRP, Base DMG.</summary>
+        public static readonly float[] StatIconX = { -662f, -351f, -104f, 169f };
 
-        public const float ImprintSize = 40f;
-        public const float ImprintGap = 8f;
+        public const float StatIconSize = 46f;
 
-        /// <summary>The four stat icons' centres (at 4K: 2773, 3044, 3317, 3585): Essence, ARD, CRP, Base DMG.</summary>
-        public static readonly float[] StatIconX = { 426.5f, 562f, 698.5f, 832.5f };
+        /// <summary>The Essence art is a small crystal in a wide empty margin, so it is drawn larger to stand as tall as the other icons.</summary>
+        public const float EssenceIconSize = 110f;
 
         /// <summary>A stat's number starts this far right of its icon's centre and may run this wide.</summary>
         public const float StatTextOffset = 34f;
-        public const float StatTextWidth = 95f;
+        public const float StatTextWidth = 190f;
+
+        /// <summary>The two Charm slots' centres from the bar's centre; the Charm art carries its own frame.</summary>
+        public static readonly float[] CharmSlotX = { 459f, 547f };
+
+        public const float CharmIconSize = 62f;
+
+        /// <summary>Where the Imprints run left to right, after the Charms to the bar's right end.</summary>
+        public static readonly (float Left, float Right)[] ImprintStrips = { (690f, 950f) };
+
+        public const float ImprintSize = 40f;
+        public const float ImprintGap = 8f;
 
         private static readonly Color CharmPlaceholder = new Color(0.88f, 0.77f, 0.47f, 1f);
         private static readonly Color ImprintPlaceholder = new Color(0.6f, 0.75f, 0.9f, 1f);
@@ -64,6 +81,12 @@ namespace Chiki.Client.Presenter
         public RectTransform Rect { get; private set; } = null!;
 
         public Image Bar { get; private set; } = null!;
+
+        /// <summary>The node banner at the bar's left; null while its art is owed.</summary>
+        public Image? Banner { get; private set; }
+
+        /// <summary>The encounter's node icon on the banner; null while the banner or that node type's icon is owed.</summary>
+        public Image? NodeIcon { get; private set; }
 
         public IReadOnlyList<HeldIcon> CharmIcons => _charmIcons;
 
@@ -92,12 +115,14 @@ namespace Chiki.Client.Presenter
             var barPiece = new LinePiece(UiKind, BarId, new Color(0.08f, 0.08f, 0.1f, 0.95f));
             view.Bar = HudFactory.StretchedImage("Bar", root, barPiece.Tint, barPiece.Sprite);
 
-            view.DrawHeld(held);
+            view.DrawBanner(driver.Battle);
 
-            view._essence = view.Stat("Essence", 0);
-            view._ard = view.Stat("Ard", 1);
-            view._crp = view.Stat("Crp", 2);
-            view._baseDmg = view.Stat("BaseDmg", 3);
+            view._ard = view.Stat("Ard", 0, ArdIconId, StatIconSize);
+            view._essence = view.Stat("Essence", 1, EssenceIconId, EssenceIconSize);
+            view._crp = view.Stat("Crp", 2, CrpIconId, StatIconSize);
+            view._baseDmg = view.Stat("BaseDmg", 3, null, StatIconSize);
+
+            view.DrawHeld(held);
 
             if (driver.Battle != null)
             {
@@ -118,23 +143,73 @@ namespace Chiki.Client.Presenter
         {
             var stats = battle.Stats;
             _essence.text = stats.Essence.ToString(CultureInfo.InvariantCulture);
-            _ard.text = stats.Ard.ToString(CultureInfo.InvariantCulture);
+            _ard.text = stats.Ard.ToString(CultureInfo.InvariantCulture) + "/" + stats.MaxArd.ToString(CultureInfo.InvariantCulture);
             _crp.text = stats.Crp.ToString(CultureInfo.InvariantCulture);
-            _baseDmg.text = stats.BaseDmg.ToString(CultureInfo.InvariantCulture);
+            _baseDmg.text = Strings.Format("map.base_dmg", stats.BaseDmg);
         }
 
-        private UnityEngine.UI.Text Stat(string name, int index)
+        /// <summary>The node type whose icon a battle of a tier shows on the banner (PRD 3.3.9.1).</summary>
+        public static NodeType NodeOf(EncounterTier tier)
         {
-            var text = HudFactory.Text(name, Rect, 22, Color.white, TextAnchor.MiddleLeft, bold: true);
-            text.rectTransform.anchoredPosition = new Vector2(StatIconX[index] + StatTextOffset + StatTextWidth / 2f, 0f);
+            switch (tier)
+            {
+                case EncounterTier.Elite: return NodeType.Elite;
+                case EncounterTier.Boss: return NodeType.Boss;
+                default: return NodeType.NormalBattle;
+            }
+        }
+
+        /// <summary>
+        /// The banner hangs from the top edge and runs a little below the bar; the node icon on
+        /// it is the encounter tier's. Neither is drawn while its art is owed, so no placeholder
+        /// block hangs off the bar.
+        /// </summary>
+        private void DrawBanner(Sim.Battle? battle)
+        {
+            var banner = new LinePiece(UiKind, BannerId, Color.white);
+            if (!banner.Shipped)
+            {
+                return;
+            }
+
+            float y = BarSize.y / 2f - BannerSize.y / 2f;
+            Banner = HudFactory.Image("Banner", Rect, banner.Tint, new Vector2(BannerX, y), BannerSize, banner.Sprite);
+            if (battle == null)
+            {
+                return;
+            }
+
+            var node = new LinePiece(UiKind, NodeIconIdPrefix + NodeTypes.ToId(NodeOf(battle.Tier)), Color.white);
+            if (node.Shipped)
+            {
+                NodeIcon = HudFactory.Image("Node", Banner.rectTransform, node.Tint, new Vector2(0f, 4f), new Vector2(NodeIconSize, NodeIconSize), node.Sprite);
+            }
+        }
+
+        /// <summary>One stat: its icon where one ships, and its value to the icon's right; a stat with no icon starts where the icon would.</summary>
+        private UnityEngine.UI.Text Stat(string name, int index, string? iconId, float iconSize)
+        {
+            float textLeft = StatIconX[index] - StatIconSize / 2f;
+            if (iconId != null)
+            {
+                var icon = new LinePiece(UiKind, iconId, Color.white);
+                if (icon.Shipped)
+                {
+                    HudFactory.Image(name + "Icon", Rect, icon.Tint, new Vector2(StatIconX[index], 0f), new Vector2(iconSize, iconSize), icon.Sprite);
+                    textLeft = StatIconX[index] + StatTextOffset;
+                }
+            }
+
+            var text = HudFactory.Text(name, Rect, 24, Color.white, TextAnchor.MiddleLeft, bold: true);
+            text.rectTransform.anchoredPosition = new Vector2(textLeft + StatTextWidth / 2f, 0f);
             text.rectTransform.sizeDelta = new Vector2(StatTextWidth, 40f);
             return text;
         }
 
         /// <summary>
-        /// The Charms into their squares in order, then the Imprints left to right through the
-        /// strips, a stackable one held more than once shown once with its copy count. Tooltips
-        /// name each one and its effect, as on the map (P9.5).
+        /// The Charms into their slots in order, then the Imprints left to right, a stackable one
+        /// held more than once shown once with its copy count. Tooltips name each one and its
+        /// effect, as on the map (P9.5).
         /// </summary>
         private void DrawHeld(HeldItems held)
         {
@@ -142,7 +217,7 @@ namespace Chiki.Client.Presenter
             {
                 string id = held.Charms[i];
                 var charm = held.Content?.FindCharm(id);
-                _charmIcons.Add(HeldIcon.Create(Rect, HeldIcon.CharmKind, id, Tooltip(HeldIcon.CharmKind, id, charm?.Name ?? id), 1, new Vector2(CharmSlotX[i], 0f), CharmIconSize, CharmPlaceholder));
+                _charmIcons.Add(HeldIcon.Create(Rect, HeldIcon.CharmKind, id, Tooltip(HeldIcon.CharmKind, id, charm?.Name ?? id), 1, new Vector2(CharmSlotX[i], 0f), CharmIconSize, CharmPlaceholder, tooltipRunsLeft: true));
             }
 
             var positions = ImprintPositions().GetEnumerator();
@@ -154,11 +229,11 @@ namespace Chiki.Client.Presenter
                 }
 
                 var imprint = held.Content?.FindImprint(group.Key);
-                _imprintIcons.Add(HeldIcon.Create(Rect, HeldIcon.ImprintKind, group.Key, Tooltip(HeldIcon.ImprintKind, group.Key, imprint?.Name ?? group.Key), group.Count(), new Vector2(positions.Current, 0f), ImprintSize, ImprintPlaceholder));
+                _imprintIcons.Add(HeldIcon.Create(Rect, HeldIcon.ImprintKind, group.Key, Tooltip(HeldIcon.ImprintKind, group.Key, imprint?.Name ?? group.Key), group.Count(), new Vector2(positions.Current, 0f), ImprintSize, ImprintPlaceholder, tooltipRunsLeft: true));
             }
         }
 
-        /// <summary>Every Imprint centre the strips offer, left to right, the left strip first.</summary>
+        /// <summary>Every Imprint centre the bar offers, left to right.</summary>
         public static IEnumerable<float> ImprintPositions()
         {
             foreach (var strip in ImprintStrips)

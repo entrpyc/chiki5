@@ -1,0 +1,6 @@
+{
+  "stage": { "scale": 0.263, "ground": 53 },
+  "clips": {
+    "idle": { "beats": 1, "loop": true }
+  }
+}

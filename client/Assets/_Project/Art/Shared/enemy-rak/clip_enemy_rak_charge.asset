@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 087105096b754cb4aaf6b6bf7eaf6cd6, type: 3}
+  m_Name: clip_enemy_rak_charge
+  m_EditorClassIdentifier: Chiki.Client::Chiki.Client.Visuals.SpriteClip
+  kind: enemy
+  subject: rak
+  variant: charge
+  frames:
+  - {fileID: 21300000, guid: ed01c5b49638b31419e7dcad80d84ef8, type: 3}
+  - {fileID: 21300000, guid: ed7fbefb9678ddf4abd0acb387c7c459, type: 3}
+  - {fileID: 21300000, guid: b722be86e1afa2747b2c3ab680c84c0e, type: 3}
+  - {fileID: 21300000, guid: ce7ab52e18902424d97b7e7d01277724, type: 3}
+  lengthBeats: 1
+  loop: 1
+  strikeFrame: 0
+  frameBounds:
+  - X: 46
+    Y: 37
+    Width: 635
+    Height: 644
+  - X: 56
+    Y: 104
+    Width: 632
+    Height: 584
+  - X: 90
+    Y: 104
+    Width: 615
+    Height: 584
+  - X: 86
+    Y: 104
+    Width: 634
+    Height: 584
+  stageScaleThousandths: 338
+  groundPx: 0

@@ -47,6 +47,8 @@ namespace Chiki.Client.Visuals
         [SerializeField] private bool loop;
         [SerializeField] private int strikeFrame;
         [SerializeField] private OpaqueRect[] frameBounds = Array.Empty<OpaqueRect>();
+        [SerializeField] private int stageScaleThousandths = 1000;
+        [SerializeField] private int groundPx;
 
         public string Kind => kind;
 
@@ -68,6 +70,22 @@ namespace Chiki.Client.Visuals
 
         /// <summary>The frame, counting from 1, that lands on the action's beat; null when the clip strikes nothing.</summary>
         public int? StrikeFrame => strikeFrame >= 1 ? strikeFrame : (int?)null;
+
+        /// <summary>
+        /// The size the frames are drawn at on the stage against 100 pixels per unit: 1 for art
+        /// drawn at the size it is shown, less for art drawn larger (the subject's sidecar).
+        /// </summary>
+        public float StageScale => stageScaleThousandths > 0 ? stageScaleThousandths / 1000f : 1f;
+
+        /// <summary>The source pixels of empty margin under the subject's feet, which sink below the floor line.</summary>
+        public int GroundPx => groundPx;
+
+        /// <summary>Sets how the subject stands on the stage; the importer reads it from the sidecar's <c>stage</c> block.</summary>
+        public void SetStage(int scaleThousandths, int ground)
+        {
+            stageScaleThousandths = scaleThousandths > 0 ? scaleThousandths : 1000;
+            groundPx = ground;
+        }
 
         public Sprite? Frame(int index)
         {

@@ -89,7 +89,6 @@ namespace Client
 
         [UnityTest]
         [Timeout(30000)]
-        [Ignore("operator layout 2026-10-23: only the active line shows in the card panel, so no visible inactive row (PRD 3.3.5.4 deviation)")]
         public IEnumerator cooldown_countdown_and_thin_inactive_line()
         {
             var card = new CardDefinition("card-cd-3", "Three", CardCategory.LeftAttack, 10, 3);
@@ -216,7 +215,7 @@ namespace Client
 
             Assert.That(icon.gameObject.activeInHierarchy, Is.True);
             Assert.That(icon.StacksText, Is.EqualTo("2"));
-            Assert.That(icon.transform.position.y, Is.LessThan(enemyBar.Bar.position.y), "the icon does not sit below the enemy bar");
+            Assert.That(icon.transform.position.x, Is.GreaterThan(enemyBar.Bar.position.x), "the icon does not sit beside the enemy bar, on its outer side");
             Assert.That(icon.TooltipShown, Is.True);
             Assert.That(icon.TooltipText, Does.Contain("Bleed"));
             Assert.That(icon.TooltipText, Does.Contain("6"));
@@ -723,10 +722,9 @@ namespace Client
             rig.Destroy();
         }
 
-        /// <summary>P4.4: both bars fill by fraction from shipped art, and Block is an icon and a value beside the bar.</summary>
+        /// <summary>P4.4: both bars fill by fraction from shipped art, and Block is the bar's own colour with its value on it.</summary>
         [UnityTest]
         [Timeout(30000)]
-        [Ignore("battle art removed on 2026-10-23 pending new assets")]
         public IEnumerator bars_fill_and_block_icon()
         {
             var catalogue = ClientTestContent.ShippedVisuals();
@@ -752,20 +750,19 @@ namespace Client
             Assert.That(enemy.Fill, Is.EqualTo(0.5f).Within(0.001f), "the enemy bar is not half full");
             Assert.That(player.Fill, Is.EqualTo(1f).Within(0.001f), "the ARD bar is not full");
             Assert.That(enemy.FillImage.type, Is.EqualTo(UnityEngine.UI.Image.Type.Filled), "the enemy bar is not a filled image");
-            Assert.That(enemy.FillImage.fillMethod, Is.EqualTo(UnityEngine.UI.Image.FillMethod.Horizontal), "the enemy bar does not fill horizontally");
+            Assert.That(enemy.FillImage.fillMethod, Is.EqualTo(UnityEngine.UI.Image.FillMethod.Vertical), "the enemy bar does not fill upwards");
 
             Assert.That(player.BlockShown, Is.True, "the player's Block is not shown");
             Assert.That(player.BlockText, Does.Contain("10"), "the Block badge does not show 10");
             Assert.That(player.LabelText, Does.Not.Contain("10").And.Not.Contain("Block"), "Block is still a suffix on the bar's text");
             Assert.That(enemy.BlockShown, Is.False, "the enemy shows Block it does not hold");
 
-            Assert.That(enemy.Frame.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.FrameId)), "the enemy bar's frame is not the catalogue's");
-            Assert.That(player.Frame.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.FrameId)), "the ARD bar's frame is not the catalogue's");
-            Assert.That(enemy.FillImage.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.EnemyFillId)), "the enemy fill is not the catalogue's");
-            Assert.That(player.FillImage.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.ArdFillId)), "the ARD fill is not the catalogue's");
-            Assert.That(player.BlockIcon.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.BlockId)), "the Block icon is not the catalogue's");
+            Assert.That(enemy.Frame.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.EnemyFrameId)), "the enemy bar's frame is not the catalogue's");
+            Assert.That(player.Frame.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.PlayerFrameId)), "the ARD bar's frame is not the catalogue's");
+            Assert.That(enemy.FillImage.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.FillId)), "the enemy fill is not the catalogue's");
+            Assert.That(player.FillImage.sprite, Is.SameAs(catalogue.Sprite(SideBarView.UiKind, SideBarView.PlayerBlockFillId)), "the ARD bar holding Block is not drawn in the catalogue's Block fill");
 
-            var barArt = catalogue.Missing.Where(id => id.StartsWith(SideBarView.UiKind + "/bar-") || id == SideBarView.UiKind + "/" + SideBarView.BlockId).ToList();
+            var barArt = catalogue.Missing.Where(id => id.StartsWith(SideBarView.UiKind + "/bar-")).ToList();
             Assert.That(barArt, Is.Empty, "the bars fell back for: " + string.Join(", ", barArt));
 
             Object.Destroy(hud.gameObject);

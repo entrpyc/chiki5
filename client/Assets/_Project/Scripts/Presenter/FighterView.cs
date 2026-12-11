@@ -92,6 +92,7 @@ namespace Chiki.Client.Presenter
     {
         private readonly List<StageCue> _cues = new List<StageCue>();
         private readonly Dictionary<string, SpriteClip> _clips = new Dictionary<string, SpriteClip>(StringComparer.Ordinal);
+        private readonly HashSet<string> _shipped = new HashSet<string>(StringComparer.Ordinal);
         private BeatClock? _clock;
         private BeatCursor? _cursor;
         private BeatMap? _map;
@@ -140,19 +141,40 @@ namespace Chiki.Client.Presenter
             view.FacesLeft = facesLeft;
             view._clock = clock;
             view._map = map;
-            view.Renderer = host.AddComponent<SpriteRenderer>();
+
+            // The sprite hangs under the fighter rather than on it, so the fighter itself stays
+            // on the floor line while the art is drawn at its own scale with its empty margin
+            // sunk below the line (the sidecar's stage block).
+            var body = new GameObject("Sprite");
+            body.transform.SetParent(host.transform, false);
+            view.Renderer = body.AddComponent<SpriteRenderer>();
             view.Renderer.sortingOrder = sortingOrder;
             view._animator = BeatAnimator.On(host, clock);
+            view._animator.Renderer = view.Renderer;
             view._animator.Driven = true;
 
+            var catalogue = VisualCatalogue.Active;
             foreach (string variant in kind == "player" ? FighterClips.Player : FighterClips.Enemy)
             {
-                view._clips[variant] = VisualCatalogue.Active.Clip(kind, subject, variant);
+                if (catalogue.HasClip(kind, subject + "-" + variant))
+                {
+                    view._shipped.Add(variant);
+                }
+
+                view._clips[variant] = catalogue.Clip(kind, subject, variant);
             }
 
             // A fighter whose art has not shipped keeps its timing but draws nothing: the
             // catalogue's fallback is a 4 px square that reads as a stray mark on the stage.
-            view.Renderer.enabled = VisualCatalogue.Active.HasClip(kind, subject + "-" + FighterClips.Idle);
+            bool standing = view._shipped.Contains(FighterClips.Idle);
+            view.Renderer.enabled = standing;
+            if (standing)
+            {
+                var idle = view._clips[FighterClips.Idle];
+                float scale = idle.StageScale;
+                body.transform.localScale = new Vector3(scale, scale, 1f);
+                body.transform.localPosition = new Vector3(0f, -idle.GroundPx * scale / SpriteNames.PixelsPerUnit, 0f);
+            }
 
             view.Play(FighterClips.Idle, 0);
             return view;
@@ -251,6 +273,12 @@ namespace Chiki.Client.Presenter
                 if (cue.Variant == FighterClips.Idle)
                 {
                     _animator.PlayIdle(cue.Clip);
+                }
+                else if (!_shipped.Contains(cue.Variant))
+                {
+                    // A clip the subject's art does not carry yet keeps its place on the
+                    // timeline, but the fighter stays in its idle rather than blinking out.
+                    _animator.PlayIdle(Clip(FighterClips.Idle));
                 }
                 else
                 {

@@ -52,20 +52,26 @@ namespace Chiki.Client.Presenter
     public sealed class RhythmLineView : MonoBehaviour, IBattlePresenter
     {
         public const float DefaultBeatWidth = 120f;
-        public const int DefaultHorizonBeats = 8;
-        public const int DefaultBehindBeats = 3;
+        public const int DefaultHorizonBeats = 11;
+        public const int DefaultBehindBeats = 2;
 
-        /// <summary>Where "now" sits along the line, as a fraction of its width from the left.</summary>
-        public const float NowFraction = 0.3f;
+        /// <summary>
+        /// Where "now" sits along the line, as a fraction of its width from the left: the centre
+        /// of the diamond the line art carries, 310 px along the 2104 px the battle reference shows.
+        /// </summary>
+        public const float NowFraction = 310f / 2104f;
 
         /// <summary>A telegraph fades in over its first beat inside the horizon and fades out over the beat after its action lands, on the beat clock.</summary>
         public const float FadeBeats = 1f;
 
         /// <summary>The drawn size of the shipped playhead, the same as a telegraph (<see cref="ActionMarker.IconSize"/>) so the two coincide at "now".</summary>
-        public const float PlayheadSize = 100f;
+        public const float PlayheadSize = 96f;
 
-        /// <summary>The strip art is authored at 4K (3600 × 180); at the 1080p reference it draws at half its pixel size.</summary>
-        public const float StripScale = 0.5f;
+        /// <summary>The line art is drawn at twice the size of the 2560 by 1440 battle reference, which the 1080p canvas shows at three quarters: 0.375 of its pixel size.</summary>
+        public const float StripScale = 0.375f;
+
+        /// <summary>The centre of the diamond in the line art, in its own pixels from its left edge; it stands at "now".</summary>
+        public const float StripNowPx = 639.5f;
 
         /// <summary>The kind every piece of the line and every telegraph decoration is catalogued under.</summary>
         public const string UiKind = "ui";
@@ -73,6 +79,9 @@ namespace Chiki.Client.Presenter
         public const string BackgroundId = "rhythmline-bg";
         public const string DarkBackgroundId = "rhythmline-bg-dark";
         public const string PlayheadId = "rhythmline-playhead";
+
+        /// <summary>The divider drawn at every whole beat.</summary>
+        public const string BeatId = "rhythmline-beat";
 
         private static readonly Color BackgroundColor = new Color(0.08f, 0.08f, 0.1f, 0.9f);
         private static readonly Color DarkBackgroundColor = new Color(0.04f, 0.03f, 0.06f, 0.95f);
@@ -227,10 +236,13 @@ namespace Chiki.Client.Presenter
             viewport.gameObject.AddComponent<RectMask2D>();
             _lightBackground = new LinePiece(UiKind, BackgroundId, BackgroundColor);
             _darkBackground = new LinePiece(UiKind, DarkBackgroundId, DarkBackgroundColor);
-            // The shipped strip is drawn at its own height scaled by StripScale, never stretched to the viewport.
-            var stripHeight = _lightBackground.Shipped ? _lightBackground.Sprite.rect.height * StripScale : size.y;
-            _background = HudFactory.Image("Background", viewport, _lightBackground.Tint, Vector2.zero, new Vector2(size.x, stripHeight), _lightBackground.Sprite);
-            _background.pixelsPerUnitMultiplier = 1f / StripScale;
+            // The shipped line is drawn at its own size scaled by StripScale, never stretched to the
+            // viewport, and placed so the diamond it carries stands at "now"; the viewport's mask
+            // trims what runs past either end.
+            var strip = _lightBackground.Sprite.rect.size;
+            var stripSize = _lightBackground.Shipped ? strip * StripScale : size;
+            float stripX = _lightBackground.Shipped ? NowX + (strip.x / 2f - StripNowPx) * StripScale : 0f;
+            _background = HudFactory.Image("Background", viewport, _lightBackground.Tint, new Vector2(stripX, 0f), stripSize, _lightBackground.Sprite);
 
             _content = HudFactory.Rect("Content", viewport);
             _content.anchoredPosition = new Vector2(NowX, 0f);
@@ -246,6 +258,8 @@ namespace Chiki.Client.Presenter
             var playheadSize = playheadPiece.Shipped ? new Vector2(PlayheadSize, PlayheadSize) : new Vector2(3f, size.y);
             _playhead = HudFactory.Image("Now", viewport, playheadPiece.Tint, new Vector2(NowX, 0f), playheadSize, playheadPiece.Sprite);
             _nowLine = _playhead.rectTransform;
+            // The shipped line carries its own diamond at "now", so no separate playhead is drawn over it.
+            _playhead.enabled = playheadPiece.Shipped || !_lightBackground.Shipped;
             // Drawn after the background and before the content, so telegraphs pass in front of it.
             _nowLine.SetSiblingIndex(_background.transform.GetSiblingIndex() + 1);
 
@@ -355,7 +369,7 @@ namespace Chiki.Client.Presenter
         }
     }
 
-    /// <summary>One beat's mark on the Rhythm Line with its three quarter-beat ticks; pooled and reassigned as the line scrolls.</summary>
+    /// <summary>One beat's mark on the Rhythm Line, drawn as the shipped divider; pooled and reassigned as the line scrolls.</summary>
     public sealed class BeatMarker
     {
         public RectTransform Rect { get; }
@@ -368,6 +382,12 @@ namespace Chiki.Client.Presenter
         internal BeatMarker(RectTransform parent, float height)
         {
             Rect = HudFactory.Rect("Beat", parent, Vector2.zero, new Vector2(2f, height));
+            var divider = new LinePiece(RhythmLineView.UiKind, RhythmLineView.BeatId, Color.white);
+            if (divider.Shipped)
+            {
+                HudFactory.Image("Divider", Rect, divider.Tint, Vector2.zero, divider.Sprite.rect.size * RhythmLineView.StripScale, divider.Sprite);
+            }
+
             Rect.gameObject.SetActive(false);
         }
 
@@ -394,7 +414,7 @@ namespace Chiki.Client.Presenter
     public sealed class ActionMarker
     {
         /// <summary>The drawn size of every telegraph icon (P2.2).</summary>
-        public const float IconSize = 100f;
+        public const float IconSize = 96f;
 
         public const string WindUpBarId = "windup-bar";
 

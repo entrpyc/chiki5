@@ -12,8 +12,9 @@ using UnityEngine.UI;
 namespace Chiki.Client.Presenter
 {
     /// <summary>
-    /// The sixteen slot widgets in two rows (PRD 3.3.5.4, 3.3.2.2): both rows are always on
-    /// screen, the active line's row at full width and the other rendered narrower. Each slot
+    /// The sixteen slot widgets in two rows on the card plate (PRD 3.3.5.4, 3.3.2.2): both rows
+    /// are always on screen, the active line's cards in the plate's eight large squares and the
+    /// other line's as miniatures in the small squares under them. Each slot
     /// shows its Category's frame and icon (PRD 3.4.2), its key's label for the current layout
     /// (PRD 3.3.2.5), the card it holds, and while on cooldown a radial sweep with the beats
     /// left, read from the battle after every event.
@@ -21,27 +22,38 @@ namespace Chiki.Client.Presenter
     [DisallowMultipleComponent]
     public sealed class SlotRowsView : MonoBehaviour, IBattlePresenter
     {
-        /// <summary>The panel art's id; it bakes the four key-pair groups, their Category icons and the key squares.</summary>
+        /// <summary>The plate art's id; it bakes the four key-pair groups, their Category icons, a large and a small square per key and the key squares.</summary>
         public const string PanelId = "card-panel";
 
-        /// <summary>The panel art, 2620 by 530, drawn at half size at the 1080p reference.</summary>
-        public static readonly Vector2 PanelSize = new Vector2(1310f, 265f);
+        /// <summary>The plate art, 3672 by 810, drawn at 0.375 of its pixel size like the rest of the battle art.</summary>
+        public const float ArtScale = 0.375f;
+        public static readonly Vector2 PanelSize = new Vector2(3672f * ArtScale, 810f * ArtScale);
 
         /// <summary>
-        /// Each card's centre from the panel's centre, Q to P: the centres of the eight key squares
-        /// measured in the panel art (at 4K: 181.5, 519.5, 859.5, 1169.5, 1490.5, 1801.5, 2122.5,
-        /// 2443.5 from its left edge), halved for the 1080p reference. The art is not evenly spaced.
+        /// The active line's card centres from the plate's centre, Q to P: the centres of the
+        /// eight large squares measured in the plate art (239.5, 677.5, 1157.5, 1595.5, 2075.5,
+        /// 2513.5, 2993.5 and 3430.5 px from its left edge, 306.5 px down). The art is not evenly spaced.
         /// </summary>
-        public static readonly float[] CardX = { -564.25f, -395.25f, -225.25f, -70.25f, 90.25f, 245.75f, 406.25f, 566.75f };
+        public static readonly float[] CardX = { -598.69f, -434.44f, -254.44f, -90.19f, 89.81f, 254.06f, 434.06f, 597.94f };
+        public const float CardY = 36.94f;
 
-        /// <summary>The cards' vertical centre within the panel: the panel body's own centre, measured in the art.</summary>
-        public const float CardY = -4f;
+        /// <summary>
+        /// The centres of the small squares under each large one (232, 671, 1152, 1591, 2071,
+        /// 2510, 2991 and 3430 px from the art's left edge): the upper one, 610 px down, holds the
+        /// inactive line's card and the lower one, 739 px down on the plate's bottom edge, the key letter.
+        /// </summary>
+        public static readonly float[] SmallX = { -601.5f, -436.88f, -256.5f, -91.88f, 88.13f, 252.75f, 433.13f, 597.75f };
+        public const float InactiveY = -76.88f;
+        public const float KeyY = -125.25f;
 
-        /// <summary>The inactive line's cards and spacing as a fraction of the active line's (PRD 3.3.5.4).</summary>
-        public const float InactiveScale = 0.5f;
+        /// <summary>The inactive line's card, inside the 40 px its small square leaves it.</summary>
+        public const float InactiveCardSize = 38f;
 
-        public const float DefaultRowWidth = 1310f;
-        public const float DefaultRowHeight = 265f;
+        /// <summary>The inactive line's cards as a fraction of the active line's (PRD 3.3.5.4).</summary>
+        public const float InactiveScale = InactiveCardSize / SlotWidget.CardSize;
+
+        public const float DefaultRowWidth = 3672f * ArtScale;
+        public const float DefaultRowHeight = 810f * ArtScale;
 
         private readonly RectTransform[] _rows = new RectTransform[Slot.LineCount];
         private readonly List<SlotWidget> _widgets = new List<SlotWidget>();
@@ -206,9 +218,10 @@ namespace Chiki.Client.Presenter
         }
 
         /// <summary>
-        /// Both lines share the one panel: each row lays its eight cards over the baked key
-        /// squares, and only the active line's row is shown (operator layout, 2026-10-23, in
-        /// place of the thinner inactive row of PRD 3.3.5.4). The inactive row keeps the
+        /// Both lines share the one plate and both are always shown (PRD 3.3.2.2, 3.3.5.4): the
+        /// active line's eight cards lie in the large squares with their key letters in the
+        /// squares on the plate's bottom edge, and the inactive line's lie as miniatures in the
+        /// small squares between. Switching lines swaps the two. The inactive row keeps the
         /// compact size so <see cref="RowWidth"/> still tells the lines apart.
         /// </summary>
         private void Layout()
@@ -220,12 +233,12 @@ namespace Chiki.Client.Presenter
                 float scale = active ? 1f : InactiveScale;
                 var row = _rows[line];
                 row.sizeDelta = PanelSize * scale;
-                row.gameObject.SetActive(active);
                 for (int i = 0; i < perLine; i++)
                 {
                     var widget = _widgets[line * perLine + i];
                     widget.SetCompact(!active, scale);
-                    widget.Rect.anchoredPosition = new Vector2(CardX[i] * scale, CardY);
+                    widget.Rect.anchoredPosition = active ? new Vector2(CardX[i], CardY) : new Vector2(SmallX[i], InactiveY);
+                    widget.SetKeyLabelOffset(new Vector2(SmallX[i] - CardX[i], KeyY - CardY));
                 }
             }
         }

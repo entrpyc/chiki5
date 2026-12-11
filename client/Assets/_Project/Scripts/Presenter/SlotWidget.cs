@@ -31,14 +31,11 @@ namespace Chiki.Client.Presenter
         /// <summary>The card face every slot draws until per-card faces ship (operator layout, 2026-10-23).</summary>
         public const string CardFaceId = "card-face";
 
-        /// <summary>The drawn size of a slot's card face: the 265 px art at the 1080p reference.</summary>
-        public const float CardSize = 132f;
+        /// <summary>The drawn size of a slot's card face, inside the 148 px square the card plate bakes for it.</summary>
+        public const float CardSize = 140f;
 
-        /// <summary>The key letter's square below the card, baked into the panel art.</summary>
-        public const float KeySquareSize = 40f;
-
-        /// <summary>From the card's centre down to the centre of its key square.</summary>
-        public const float KeySquareDrop = 95.5f;
+        /// <summary>The key letter's square under the card, the one the card plate bakes on its bottom edge.</summary>
+        public const float KeySquareSize = 44f;
 
         public const string CooldownId = "slot-cooldown";
         public const string GlowId = "slot-glow";
@@ -162,9 +159,8 @@ namespace Chiki.Client.Presenter
             // The panel art bakes one Category icon per key pair, so the slot's own stays hidden.
             _categoryIcon.gameObject.SetActive(false);
 
-            // The key letter sits in the panel's baked square below the card.
+            // The key letter sits in the plate's baked square on its bottom edge; the rows place it.
             _keyLabel = HudFactory.Text("Key", Rect, 22, Color.white, TextAnchor.MiddleCenter, bold: true);
-            _keyLabel.rectTransform.anchoredPosition = new Vector2(0f, -KeySquareDrop);
             _keyLabel.rectTransform.sizeDelta = new Vector2(KeySquareSize, KeySquareSize);
 
             _cardName = HudFactory.StretchedText("Card", Rect, 14, new Color(0.85f, 0.85f, 0.9f, 1f), TextAnchor.LowerCenter);
@@ -235,9 +231,16 @@ namespace Chiki.Client.Presenter
             _keyLabel.text = label;
         }
 
+        /// <summary>Puts the key letter over its baked square, given from the card's centre.</summary>
+        public void SetKeyLabelOffset(Vector2 offset)
+        {
+            _keyLabel.rectTransform.anchoredPosition = offset;
+        }
+
         /// <summary>
-        /// Draws the slot for the inactive line: scaled down, dimmed and without its key letter,
-        /// since no key square sits under it there (PRD 3.3.5.4). Full size otherwise.
+        /// Draws the slot for the inactive line: scaled down into the plate's small square,
+        /// dimmed and without its key letter, which the active line's slot above it carries
+        /// (PRD 3.3.5.4). Full size otherwise.
         /// </summary>
         public void SetCompact(bool compact, float scale)
         {

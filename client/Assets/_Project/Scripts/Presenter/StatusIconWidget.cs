@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Chiki.Client.Presenter
 {
     /// <summary>
-    /// One status icon above a side's bar (PRD 3.3.7.1): the icon the visual catalogue holds
+    /// One status icon beside a side's bar (PRD 3.3.7.1): the icon the visual catalogue holds
     /// for the status at <see cref="SideBarView.IconSize"/> on screen, its stack count, and a
     /// tooltip on hover naming the status, its effect and the beats remaining. The icon carries
     /// the status's colour only while its art is owed; shipped art brings its own (P4.3).
@@ -78,7 +78,8 @@ namespace Chiki.Client.Presenter
             widget._stacks.rectTransform.offsetMax = new Vector2(-3f, 0f);
 
             var panel = new LinePiece(UiKind, TooltipId, TooltipBackground);
-            var tooltip = HudFactory.Image("Tooltip", icon.rectTransform, panel.Tint, new Vector2(0f, size / 2f + 40f), TooltipSize, panel.Sprite);
+            // Above the icon and running to its right, so a tooltip in the bottom-left corner stays on screen.
+            var tooltip = HudFactory.Image("Tooltip", icon.rectTransform, panel.Tint, new Vector2(TooltipSize.x / 2f - size / 2f, size / 2f + 40f), TooltipSize, panel.Sprite);
             widget._tooltipPanel = tooltip;
             widget._tooltip = tooltip.rectTransform;
             widget._tooltipLabel = HudFactory.StretchedText("Text", widget._tooltip, 14, Color.white, TextAnchor.MiddleLeft);

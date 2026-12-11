@@ -49,7 +49,11 @@ namespace Chiki.Client.Screens
             return contentId.StartsWith(prefix, System.StringComparison.Ordinal) ? contentId.Substring(prefix.Length) : contentId;
         }
 
-        public static HeldIcon Create(Transform parent, string kind, string contentId, string tooltip, int copies, Vector2 position, float size, Color placeholder)
+        /// <summary>
+        /// Builds one icon. Its tooltip opens under it running to the right, or to the left when
+        /// <paramref name="tooltipRunsLeft"/> is set, for an icon near the screen's right edge.
+        /// </summary>
+        public static HeldIcon Create(Transform parent, string kind, string contentId, string tooltip, int copies, Vector2 position, float size, Color placeholder, bool tooltipRunsLeft = false)
         {
             var art = new LinePiece(kind, IconId(kind, contentId), placeholder);
             var icon = HudFactory.Image(kind + " " + contentId, parent, art.Tint, position, new Vector2(size, size), art.Sprite);
@@ -65,7 +69,7 @@ namespace Chiki.Client.Screens
 
             var panel = new LinePiece(StatusIconWidget.UiKind, StatusIconWidget.TooltipId, TooltipBackground);
             var panelSize = new Vector2(360f, 84f);
-            widget._tooltipPanel = HudFactory.Image("Tooltip", icon.rectTransform, panel.Tint, new Vector2(panelSize.x / 2f - size / 2f, -size / 2f - panelSize.y / 2f - 8f), panelSize, panel.Sprite);
+            widget._tooltipPanel = HudFactory.Image("Tooltip", icon.rectTransform, panel.Tint, new Vector2((panelSize.x / 2f - size / 2f) * (tooltipRunsLeft ? -1f : 1f), -size / 2f - panelSize.y / 2f - 8f), panelSize, panel.Sprite);
             widget._tooltip = widget._tooltipPanel.rectTransform;
             widget._tooltipLabel = HudFactory.StretchedText("Text", widget._tooltip, 18, Color.white, TextAnchor.MiddleLeft);
             widget._tooltipLabel.rectTransform.offsetMin = new Vector2(12f, 6f);

@@ -194,6 +194,8 @@ namespace Chiki.Client.Editor
                     continue;
                 }
 
+                var stage = ClipSidecar.ReadStage(Path.Combine(fullFolder, sidecarName));
+
                 foreach (var pair in framesByClip)
                 {
                     if (!pair.Key.StartsWith(kind + "_", StringComparison.Ordinal))
@@ -202,7 +204,7 @@ namespace Chiki.Client.Editor
                     }
 
                     string variant = pair.Key.Substring(pair.Key.LastIndexOf('_') + 1);
-                    if (BuildClip(folder, kind, subject, variant, pair.Value, specs, sidecarName, out string clipPath))
+                    if (BuildClip(folder, kind, subject, variant, pair.Value, specs, stage, sidecarName, out string clipPath))
                     {
                         wanted.Add(clipPath);
                     }
@@ -214,7 +216,7 @@ namespace Chiki.Client.Editor
         }
 
         /// <summary>Writes one clip asset beside its frames; false when the sidecar refuses it.</summary>
-        private static bool BuildClip(string folder, string kind, string subject, string variant, List<(int Index, string Path)> frames, IReadOnlyDictionary<string, ClipSpec> specs, string sidecarName, out string clipPath)
+        private static bool BuildClip(string folder, string kind, string subject, string variant, List<(int Index, string Path)> frames, IReadOnlyDictionary<string, ClipSpec> specs, StageSpec stage, string sidecarName, out string clipPath)
         {
             clipPath = folder + "/" + ClipAssetPrefix + kind + "_" + subject + "_" + variant + ".asset";
             if (!specs.TryGetValue(variant, out var spec))
@@ -249,11 +251,13 @@ namespace Chiki.Client.Editor
             {
                 clip = ScriptableObject.CreateInstance<SpriteClip>();
                 clip.Fill(kind, subject, variant, sprites, spec.Beats, spec.Loop, spec.StrikeFrame, bounds);
+                clip.SetStage(stage.ScaleThousandths, stage.GroundPx);
                 AssetDatabase.CreateAsset(clip, clipPath);
             }
             else
             {
                 clip.Fill(kind, subject, variant, sprites, spec.Beats, spec.Loop, spec.StrikeFrame, bounds);
+                clip.SetStage(stage.ScaleThousandths, stage.GroundPx);
                 EditorUtility.SetDirty(clip);
             }
 

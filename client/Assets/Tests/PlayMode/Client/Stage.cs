@@ -126,7 +126,7 @@ namespace Client
                 "death did not hold its last frame");
         }
 
-        /// <summary>P5.2: Lulu answers on the beat, by the Category the pressed slot's key fixes.</summary>
+        /// <summary>P5.2: the player answers on the beat, by the Category the pressed slot's key fixes.</summary>
         [UnityTest]
         [Timeout(60000)]
         public IEnumerator player_clips_follow_presses()
@@ -147,7 +147,7 @@ namespace Client
             _stage = StageView.Build(_rig.Driver);
             var player = _stage.Player;
 
-            Assert.That(player.Subject, Is.EqualTo(StageView.PlayerSubject), "the player on the stage is not Lulu");
+            Assert.That(player.Subject, Is.EqualTo(StageView.PlayerSubject), "the player on the stage is not Aika");
             Assert.That(player.FacesLeft, Is.False, "the player does not face right");
             Assert.That(player.transform.position.x, Is.LessThan(0f), "the player does not stand on the left of the stage");
             Assert.That(player.transform.position.y, Is.EqualTo(StageView.FloorY).Within(0.001f), "the player's feet are not on the floor line");

@@ -1,0 +1,10 @@
+{
+  "stage": { "scale": 0.338, "ground": 0 },
+  "clips": {
+    "idle": { "beats": 1, "loop": true },
+    "attack-left": { "beats": 1, "loop": false, "strikeFrame": 2 },
+    "attack-right": { "beats": 1, "loop": false, "strikeFrame": 2 },
+    "defend": { "beats": 1, "loop": false },
+    "charge": { "beats": 1, "loop": true }
+  }
+}

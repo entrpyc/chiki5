@@ -87,32 +87,48 @@ namespace Chiki.Client.Editor
                 // The atlas is written whole every time: its contents are exactly the subject's
                 // sprites, so there is nothing in an older one worth merging.
                 var atlas = new SpriteAtlasAsset();
-                var packing = atlas.GetPackingSettings();
-                packing.enableTightPacking = false;
-                packing.enableRotation = false;
-                packing.padding = Padding;
-                atlas.SetPackingSettings(packing);
-
-                var texture = atlas.GetTextureSettings();
-                texture.filterMode = FilterMode.Bilinear;
-                texture.generateMipMaps = false;
-                atlas.SetTextureSettings(texture);
-
                 atlas.Add(packables.ToArray());
                 SpriteAtlasAsset.Save(atlas, path);
                 AssetDatabase.ImportAsset(path);
 
-                // The page belongs to the importer beside the asset, not to the asset: a V2 atlas
-                // saves with no platform entries, so a page set on the asset is dropped and packing
-                // falls back to the 2048 default, which rejects full-screen frames. The atlas's own
-                // texture settings cannot carry it either — their maxTextureSize is read only.
+                // Every setting belongs to the importer beside the asset, not to the asset: a V2
+                // atlas saves with no platform entries, so a page set on the asset is dropped and
+                // packing falls back to the 2048 default, which rejects full-screen frames. The
+                // atlas's own texture settings cannot carry it either — their maxTextureSize is
+                // read only.
                 if (AssetImporter.GetAtPath(path) is SpriteAtlasImporter importer)
                 {
+                    bool changed = false;
+
+                    var packing = importer.packingSettings;
+                    if (packing.enableTightPacking || packing.enableRotation || packing.padding != Padding)
+                    {
+                        packing.enableTightPacking = false;
+                        packing.enableRotation = false;
+                        packing.padding = Padding;
+                        importer.packingSettings = packing;
+                        changed = true;
+                    }
+
+                    var texture = importer.textureSettings;
+                    if (texture.filterMode != FilterMode.Bilinear || texture.generateMipMaps)
+                    {
+                        texture.filterMode = FilterMode.Bilinear;
+                        texture.generateMipMaps = false;
+                        importer.textureSettings = texture;
+                        changed = true;
+                    }
+
                     var platform = importer.GetPlatformSettings(DefaultPlatform);
                     if (platform.maxTextureSize != page)
                     {
                         platform.maxTextureSize = page;
                         importer.SetPlatformSettings(platform);
+                        changed = true;
+                    }
+
+                    if (changed)
+                    {
                         importer.SaveAndReimport();
                     }
                 }

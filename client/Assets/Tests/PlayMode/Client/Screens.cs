@@ -177,7 +177,8 @@ namespace Client
 
                 string name = "the " + screen + " screen's " + button.name + " button";
                 Assert.That(button.transition, Is.EqualTo(Selectable.Transition.SpriteSwap), name + " does not swap sprites");
-                Assert.That(((Image)button.targetGraphic).sprite, Is.SameAs(catalogue.Sprite(UiSkin.Kind, UiSkin.ButtonNormalId)), name + " has no normal sprite");
+                Assert.That(button.targetGraphic, Is.InstanceOf<Image>(), name + " has no image to skin");
+                Assert.That(((Image)button.targetGraphic!).sprite, Is.SameAs(catalogue.Sprite(UiSkin.Kind, UiSkin.ButtonNormalId)), name + " has no normal sprite");
                 Assert.That(button.spriteState.highlightedSprite, Is.SameAs(catalogue.Sprite(UiSkin.Kind, UiSkin.ButtonHighlightedId)), name + " has no highlighted sprite");
                 Assert.That(button.spriteState.pressedSprite, Is.SameAs(catalogue.Sprite(UiSkin.Kind, UiSkin.ButtonPressedId)), name + " has no pressed sprite");
                 Assert.That(button.spriteState.disabledSprite, Is.SameAs(catalogue.Sprite(UiSkin.Kind, UiSkin.ButtonDisabledId)), name + " has no disabled sprite");
